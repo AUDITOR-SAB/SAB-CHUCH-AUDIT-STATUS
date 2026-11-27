@@ -1161,12 +1161,14 @@ function renderMap(m) {
   if (S.fAud) churches = churches.filter(r => S.fAud === '__none__' ? !getAuditor(r) : getAuditor(r) === S.fAud);
 
   const pins = [];
-  let missingCount = 0;
+  const missingRows = [];
   churches.forEach(r => {
     const loc = findLocation(r);
     if (loc) pins.push({ row: r, loc });
-    else missingCount++;
+    else missingRows.push(r);
   });
+  S._missingMapRows = missingRows;
+  const missingCount = missingRows.length;
 
   m.innerHTML = `<div class="fade-in">
     <div class="page-header">
@@ -1192,13 +1194,23 @@ function renderMap(m) {
       </div>
       <div id="sabahMap"></div>
       <div class="map-note">
-        <span>📍 ${pins.length} pinned on map${missingCount ? ` &nbsp;·&nbsp; ${missingCount} church${missingCount===1?'':'es'} missing coordinates in Locations tab` : ' &nbsp;·&nbsp; All filtered churches mapped!'}</span>
+        <span>📍 ${pins.length} pinned on map${missingCount ? ` &nbsp;·&nbsp; <button onclick="showMissingCoords()" style="background:none;border:none;color:var(--sky);font-family:inherit;font-size:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0">${missingCount} church${missingCount===1?'':'es'} missing coordinates</button> in Locations tab` : ' &nbsp;·&nbsp; All filtered churches mapped!'}</span>
         <span>${S.locations.length} total rows loaded from Locations tab</span>
       </div>
     </div>
   </div>`;
 
   setTimeout(() => initSabahMap(pins), 30);
+}
+
+function showMissingCoords() {
+  const rows = S._missingMapRows || [];
+  document.getElementById('cdTitle').textContent = '📍 Churches Missing Coordinates';
+  document.getElementById('cdSub').textContent = `${rows.length} church${rows.length===1?'':'es'} without Latitude/Longitude in Locations tab · ${yrLabel()}`;
+  document.getElementById('cdBody').innerHTML = rows.length
+    ? `<table class="cd-table"><thead><tr><th>#</th><th>Gereja</th><th>Wilayah</th><th>Daerah</th><th>Status</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td style="color:var(--muted)">${i+1}</td><td style="font-weight:700">${escapeHtml(getVal(r,'gereja')||'—')}</td><td style="color:var(--sky)">${escapeHtml(getVal(r,'wilayah')||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td>${pill(getSt(r))}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="cd-empty">All filtered churches have coordinates!</div>';
+  document.getElementById('cardDetailModal').style.display = 'flex';
 }
 
 function flyGlobe() {
@@ -1924,6 +1936,9 @@ function processQuery(q) {
   const statusWIP = /\b(wip|work.?in.?progress|dalam.?proses|sedang|berjalan)\b/.test(lq);
   const statusAwait = /\b(awaiting|await|menunggu.?maklum|letter.?submitted)\b/.test(lq);
   const statusPend = /\b(pending|waiting|not.?start|tertunda|menunggu|belum|yet.?submitted|not.?submitted|missing|belum.?dihantar|belum.?submit)\b/.test(lq) && !/\b(wip|proses)\b/.test(lq) && !statusAwait;
+  const allAuditors = [...new Set(YEARS.flatMap(yr => (S.cData[yr]||[]).map(r => getAuditor(r)).filter(Boolean)))];
+  const matchedAud = allAuditors.find(a => new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(lq));
+  const wantsAuditor = Boolean(matchedAud) || /\b(auditor|juruaudit|audited.?by|siapa.?audit)\b/.test(lq);
   const wantsTithes = /\b(tithe|persepuluhan|zakat)\b/.test(lq) && !wantsFund;
   const wantsOfferings = /\b(offer|persembahan|kolekte)\b/.test(lq) && !wantsTithes;
 
@@ -1954,7 +1969,7 @@ function processQuery(q) {
       '• "Jumlah persepuluhan dan persembahan"';
   }
 
-  if (wantsSummary || (!wantsCount && !wantsFund && !wantsBreakdown && !wantsCompare && !wantsList && !wantsBank && !wantsWilayah && !wantsDaerah && !greets && !wantsHelp && !wantsTithes && !wantsOfferings)) {
+  if (wantsSummary || (!wantsCount && !wantsFund && !wantsBreakdown && !wantsCompare && !wantsList && !wantsBank && !wantsWilayah && !wantsDaerah && !greets && !wantsHelp && !wantsTithes && !wantsOfferings && !wantsAuditor)) {
     let out = '<strong>📊 Ringkasan Audit</strong><br><br>';
     const showType = type;
     years.forEach(yr => {
@@ -2302,6 +2317,35 @@ function processQuery(q) {
       });
     });
     return out || 'Tiada data.';
+  }
+
+  if (wantsAuditor) {
+    let out = matchedAud ? `<strong>👤 Rekod Auditor: ${escapeHtml(matchedAud)}</strong><br><br>` : '<strong>👥 Pecahan Mengikut Auditor</strong><br><br>';
+    years.forEach(yr => {
+      const rows = S.cData[yr] || [];
+      if (!rows.length) return;
+      if (matchedAud) {
+        const sub = rows.filter(r => getAuditor(r).toLowerCase() === matchedAud.toLowerCase());
+        const a = sub.filter(r => getSt(r) === 'Audited').length;
+        const w = sub.filter(r => getSt(r) === 'WIP').length;
+        const ar = sub.filter(r => getSt(r) === 'Awaiting Response').length;
+        const p = sub.filter(r => getSt(r) === 'Pending').length;
+        out += `<strong>⛪ Gereja ${yr}</strong> (${sub.length} jumlah)<br>`;
+        out += `<div class="data-row"><span>✅ Audited</span><span class="data-val">${a} (${pct(a, sub.length)}%)</span></div>`;
+        if (w) out += `<div class="data-row"><span>🔄 WIP</span><span class="data-val">${w}</span></div>`;
+        if (ar) out += `<div class="data-row"><span>📨 Awaiting</span><span class="data-val">${ar}</span></div>`;
+        if (p) out += `<div class="data-row"><span>⏳ Pending</span><span class="data-val">${p}</span></div>`;
+        out += '<br>';
+      } else {
+        const auds = auditorStats(rows);
+        out += `<strong>⛪ Gereja ${yr}</strong><br>`;
+        auds.forEach(d => {
+          out += `<div class="data-row"><span>👤 ${escapeHtml(d.n)}</span><span class="data-val">${d.a}/${d.t} (${d.pct}%)</span></div>`;
+        });
+        out += '<br>';
+      }
+    });
+    return out || 'Tiada data auditor.';
   }
 
   if (wantsTithes || wantsOfferings) {
