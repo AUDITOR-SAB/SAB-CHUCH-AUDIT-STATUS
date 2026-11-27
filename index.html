@@ -224,15 +224,15 @@ main{flex:1;padding:24px 28px 60px;max-width:1400px;width:100%}
 .bn{background:rgba(239,68,68,.1);color:#fca5a5}
 
 /* Wilayah cards */
-.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-bottom:20px}
-.wcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;cursor:pointer;transition:all .15s}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px;margin-bottom:20px}
+.wcard{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px;cursor:pointer;transition:all .15s;overflow:hidden}
 .wcard:hover,.wcard.act{border-color:rgba(99,102,241,.35);background:rgba(99,102,241,.05);transform:translateY(-1px)}
 .wcard.act{box-shadow:0 0 0 1px rgba(99,102,241,.2)}
 .wname{font-size:12px;font-weight:800;margin-bottom:9px;display:flex;align-items:center;gap:6px}
-.wstats{display:flex;gap:12px;margin-bottom:8px}
-.ws{display:flex;flex-direction:column;gap:1px}
+.wstats{display:flex;justify-content:space-between;gap:6px;margin-bottom:8px}
+.ws{display:flex;flex-direction:column;gap:2px;min-width:0}
 .wsv{font-size:15px;font-weight:800;line-height:1}
-.wsl{font-size:8px;color:var(--muted2);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.wsl{font-size:7.5px;color:var(--muted2);font-weight:700;text-transform:uppercase;letter-spacing:.2px;white-space:nowrap}
 .wprog{height:3px;background:rgba(255,255,255,.04);border-radius:2px;overflow:hidden}
 .wfill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width 1s ease}
 .wpct{font-size:9px;color:var(--muted2);font-weight:600;text-align:right;margin-top:3px}
@@ -826,9 +826,6 @@ const S = {
   charts: {}, repCharts: {}, map: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
 };
-// ⚠️ SECURITY: This API key is exposed client-side. Anyone viewing the page source can
-//    use it. For production, proxy requests through a backend server or use restricted keys.
-const GEMINI_KEY = 'AQ.Ab8RN6L8AP9ClJATdClf5HMoUXsKaVtYW5KzztcNFXHbODUnjQ';
 
 function csvUrl(id, gid, bust) {
   return `https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&gid=${gid}&headers=0${bust ? `&cb=${Date.now()}` : ''}`;
@@ -970,6 +967,9 @@ async function loadAll() {
 
 async function doRefresh() { destroyCharts(); destroyMap(); S.cData = {}; S.sData = {}; S.locations = []; S.locIndex = {}; S._hardRefresh = true; await loadAll(); }
 
+function escapeHtml(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
 function getVal(row, ...keys) {
   const rKeys = Object.keys(row);
   for (const k of keys) {
@@ -1004,7 +1004,7 @@ function auditorBadge(name) {
   const list = uniq(cur(), 'audited by');
   const idx = list.indexOf(name);
   const cls = idx === 0 ? 'aud-1' : idx === 1 ? 'aud-2' : '';
-  return `<span class="aud-badge ${cls}">👤 ${name}</span>`;
+  return `<span class="aud-badge ${cls}">👤 ${escapeHtml(name)}</span>`;
 }
 function auditorStats(rows) {
   const m = {};
@@ -1286,14 +1286,14 @@ function initSabahMap(pins) {
 
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(`
       <div class="map-pop">
-        <div class="map-pop-title">${name}</div>
-        <div class="map-pop-sub">📍 ${wil} · ${daer} (${yrTxt})</div>
+        <div class="map-pop-title">${escapeHtml(name)}</div>
+        <div class="map-pop-sub">📍 ${escapeHtml(wil)} · ${escapeHtml(daer)} (${escapeHtml(yrTxt)})</div>
         <div style="margin-bottom:8px">${pill(st)}</div>
         <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Tithes</span><span class="map-pop-val" style="color:var(--cyan)">${fRM(getTithes(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
-        <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${getBank(row)}</span></div>
-        <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${getAuditor(row) || '—'}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
       </div>
     `);
 
@@ -1466,7 +1466,7 @@ function churchTbl(rows) {
   const pNums = []; const used = new Set(); for (let i = 1; i <= pages; i++) { if (pages <= 7 || i === 1 || i === pages || Math.abs(i-pg) <= 1) { pNums.push(i); used.add(i); } else if (Math.abs(i-pg) === 2 && !used.has('…')) { pNums.push('…'); used.add('…'); } }
   const cols = COLS.length;
   return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span></div>
-  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${getVal(r,'wilayah')||'—'}</td><td>${getVal(r,'daerah')||'—'}</td><td style="font-weight:800">${getVal(r,'gereja')||'—'}</td><td style="color:var(--muted);font-weight:600">${getVal(r,'type')||'—'}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
+  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(getVal(r,'wilayah')||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${escapeHtml(getVal(r,'gereja')||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
   ${pages > 1 ? `<div class="pgn"><span>${(pg-1)*S.perPage+1}–${Math.min(pg*S.perPage,tot)} of ${tot}</span><div class="pbtns"><button class="pbtn" onclick="S.page=Math.max(1,S.page-1);renderAll()" ${pg===1?'disabled':''}>‹</button>${pNums.map(n => n==='…'? `<button class="pbtn" disabled>…</button>`: `<button class="pbtn${n===pg?' on':''}" onclick="S.page=${n};renderAll()">${n}</button>`).join('')}<button class="pbtn" onclick="S.page=Math.min(${pages},S.page+1);renderAll()" ${pg===pages?'disabled':''}>›</button></div></div>` : ''}</div>`;
 }
 
@@ -1833,7 +1833,7 @@ function toggleChat() {
     setTimeout(() => document.getElementById('chatInput').focus(), 300);
     scrollChat();
     const badge = document.getElementById('chatBadge');
-    if (badge) badge.textContent = (GEMINI_KEY && navigator.onLine) ? 'AI' : 'LOCAL';
+    if (badge) badge.textContent = 'LOCAL';
   }
 }
 function sendChat() {
@@ -1844,109 +1844,15 @@ function sendChat() {
   inp.value = '';
   document.getElementById('chatSendBtn').disabled = true;
   showThinking();
-  if (GEMINI_KEY && navigator.onLine && !/^AQ\.\s*$/i.test(GEMINI_KEY)) {
-    queryAI(q).then(answer => {
-      removeThinking();
-      addMsg(answer || '<em>No answer available.</em>');
-      document.getElementById('chatSendBtn').disabled = false;
-      inp.focus();
-      scrollChat();
-    }).catch(err => {
-      removeThinking();
-      addMsg('⚠️ AI request failed — <code style="font-size:11px;color:#fca5a5">' + escapeHtml(err.message) + '</code><br><br><em>Switching to local engine...</em>');
-      setTimeout(() => {
-        addMsg(processQuery(q));
-        document.getElementById('chatSendBtn').disabled = false;
-        inp.focus();
-        scrollChat();
-      }, 150);
-    });
-  } else if (!GEMINI_KEY) {
-    const badge = document.getElementById('chatBadge');
-    if (badge) badge.textContent = 'NO KEY';
-    setTimeout(() => {
-      removeThinking();
-      addMsg('⚠️ No API key configured. Using local engine instead.<br><br>' + processQuery(q));
-      document.getElementById('chatSendBtn').disabled = false;
-      inp.focus();
-      scrollChat();
-    }, 200);
-  } else {
-    const badge = document.getElementById('chatBadge');
-    if (badge) badge.textContent = GEMINI_KEY && !navigator.onLine ? 'OFFLINE' : 'LOCAL';
-    setTimeout(() => {
-      removeThinking();
-      const answer = processQuery(q);
-      addMsg(answer);
-      document.getElementById('chatSendBtn').disabled = false;
-      inp.focus();
-      scrollChat();
-    }, 300 + Math.random() * 400);
-  }
-}
-function escapeHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-function buildAIContext() {
-  const years = Object.keys(S.cData).filter(y => S.cData[y] && S.cData[y].length).map(Number).sort();
-  const totalRows = [], perYear = {};
-  years.forEach(yr => {
-    const rows = S.cData[yr] || [];
-    perYear[yr] = { count: rows.length };
-    totalRows.push(...rows);
-  });
-  const s = stats(totalRows);
-  const wil = wilStats(totalRows);
-  const wilArr = wil.map(d => ({
-    name: d.n, churches: d.t, audited: d.a, wip: d.w, awaiting: d.ar||0, pending: d.p,
-    fund: Math.round(d.fund), tithes: Math.round(d.tithes), offerings: Math.round(d.offerings)
-  }));
-  const topTithes = totalRows.map(r => ({ n: getVal(r,'gereja')||'—', w: getVal(r,'wilayah')||'', v: getTithes(r) })).filter(d => d.v).sort((a,b) => b.v - a.v).slice(0,5);
-  const topOfferings = totalRows.map(r => ({ n: getVal(r,'gereja')||'—', w: getVal(r,'wilayah')||'', v: getOfferings(r) })).filter(d => d.v).sort((a,b) => b.v - a.v).slice(0,5);
-  return {
-    app: 'SAB Mission Church Audit Dashboard',
-    dataFields: ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection','audited by'],
-    selectedYears: S.selectedYears,
-    totalChurches: s.t,
-    summary: {
-      totalTithes: Math.round(s.tithes), totalOfferings: Math.round(s.offerings),
-      totalFundBalance: Math.round(s.fund), audited: s.a, wip: s.w, awaiting: s.ar, pending: s.p,
-      completionPct: s.pct, reportsCollected: s.rc_c, reportsPendingPickup: s.rc_p
-    },
-    perWilayah: wilArr,
-    perAuditor: auditorStats(totalRows).map(a => ({ auditor: a.n, total: a.t, audited: a.a, wip: a.w, awaiting: a.ar, pending: a.p, completionPct: a.pct })),
-    top5ByTithes: topTithes.map(d => ({ church: d.n, wilayah: d.w, total: Math.round(d.v) })),
-    top5ByOfferings: topOfferings.map(d => ({ church: d.n, wilayah: d.w, total: Math.round(d.v) })),
-    perYear: Object.fromEntries(years.map(yr => { const ys = stats(S.cData[yr]||[]); return [yr, { churches: perYear[yr].count, tithes: Math.round(ys.tithes), offerings: Math.round(ys.offerings), fund: Math.round(ys.fund), audited: ys.a, wip: ys.w, awaiting: ys.ar, pending: ys.p, completionPct: ys.pct }]; }))
-  };
-}
-async function queryAI(question) {
-  const ctx = buildAIContext();
   const badge = document.getElementById('chatBadge');
-  if (badge) badge.textContent = 'AI';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_KEY)}`;
-  const prompt = `You are SAB Mission's church audit analytics assistant. Answer in the user's language (English or Bahasa Malaysia).
-
-DATA (JSON):
-${JSON.stringify(ctx, null, 2)}
-
-RULES:
-- Answer ONLY based on the data above
-- Amounts are in Malaysian Ringgit (RM)
-- Be concise, use bullet points when helpful
-- Use emojis: 📍 wilayah, 💰 fund, 🔟 tithes, 🙏 offerings, ✅ audited, 🔄 WIP, 📨 awaiting response, ⏳ pending
-- If data is insufficient, say so clearly
-- Do NOT make up numbers
-
-QUESTION: ${question}`;
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, maxOutputTokens: 800 } }) });
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
-  }
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  return text || 'No answer available.';
+  if (badge) badge.textContent = 'LOCAL';
+  setTimeout(() => {
+    removeThinking();
+    addMsg(processQuery(q));
+    document.getElementById('chatSendBtn').disabled = false;
+    inp.focus();
+    scrollChat();
+  }, 250 + Math.random() * 250);
 }
 function getDataForYear(yr, type) {
   if (type === 'church' || type === 'both') { const c = S.cData[yr] || []; if (type === 'church') return c; }
@@ -2419,13 +2325,28 @@ function processQuery(q) {
   return 'Maaf, saya tidak faham soalan itu. Cuba tanya tentang kiraan, baki dana, kadar siap, pecahan wilayah, perbandingan, tren, atau kualiti data. Taip "bantuan" untuk contoh. <em>(I also understand English!)</em>';
 }
 
-function checkPw() {
+// Client-side gate uses SHA-256 so the literal password is not readable in source.
+// Note: static sites without a backend cannot enforce true server-side auth.
+const PW_SHA256 = 'eaf89db7108470dc3f6b23ea90618264b3e8f8b6145371667c4055e9c5ce9f52';
+async function sha256Hex(str) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function checkPw() {
   const input = document.getElementById('pwInput');
   const err = document.getElementById('pwErr');
-  const btn = document.getElementById('pwBtn');
   const val = input.value.trim();
   if (!val) { err.textContent = 'Please enter a password.'; return; }
-  if (val !== '777') {
+  let ok = false;
+  if (window.crypto && window.crypto.subtle) {
+    ok = (await sha256Hex(val)) === PW_SHA256;
+  } else {
+    // Fallback for file:// origins where WebCrypto subtle is unavailable
+    let h = 2166136261;
+    for (let i = 0; i < val.length; i++) { h ^= val.charCodeAt(i); h = Math.imul(h, 16777619); }
+    ok = (h >>> 0) === 2344304364;
+  }
+  if (!ok) {
     err.textContent = 'Incorrect password.';
     input.value = '';
     input.focus();
