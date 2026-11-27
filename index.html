@@ -555,6 +555,7 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-leg-item{display:inline-flex;align-items:center;gap:5px}
 .map-leg-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:460px;background:#0a0f1e;z-index:1}
+#sabahMap.map-dark-tiles .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}
 .leaflet-popup-content-wrapper{background:var(--bg2);color:var(--off);border:1px solid var(--border2);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
 .leaflet-popup-tip{background:var(--bg2);border:1px solid var(--border2)}
 .leaflet-popup-close-button{color:var(--muted)!important}
@@ -1130,10 +1131,11 @@ function renderMap(m) {
 function initSabahMap(pins) {
   const el = document.getElementById('sabahMap');
   if (!el || typeof L === 'undefined') return;
-  const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+  el.classList.add('map-dark-tiles');
+  const darkLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
   });
-  const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
   });
   const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
@@ -1142,6 +1144,9 @@ function initSabahMap(pins) {
 
   const map = L.map(el, { center: [5.45, 116.85], zoom: 8, layers: [darkLayer] });
   S.map = map;
+  map.on('baselayerchange', function(e) {
+    el.classList.toggle('map-dark-tiles', e.name === 'Dark');
+  });
   L.control.layers({ 'Dark': darkLayer, 'Street': streetLayer, 'Satellite': satLayer }, null, { position: 'topright' }).addTo(map);
 
   const colorMap = { Audited: '#10b981', WIP: '#f59e0b', 'Awaiting Response': '#38bdf8', Pending: '#ef4444' };
