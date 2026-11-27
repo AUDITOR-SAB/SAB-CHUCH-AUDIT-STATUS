@@ -7,6 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <style>
 :root{
   --bg:#080c18;--bg2:#0d1326;--bg3:#121a30;
@@ -544,6 +546,29 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   #chatPanel{width:calc(100vw - 10px);right:5px;bottom:60px;max-height:75vh;height:75vh}
   .yr-popup{left:58px;bottom:50px;min-width:140px;padding:12px}
 }
+
+/* Sabah Map */
+.map-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative}
+.map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.015)}
+.map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:600;color:var(--muted)}
+.map-leg-item{display:inline-flex;align-items:center;gap:5px}
+.map-leg-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+#sabahMap{width:100%;height:calc(100vh - 280px);min-height:460px;background:#0a0f1e;z-index:1}
+.leaflet-popup-content-wrapper{background:var(--bg2);color:var(--off);border:1px solid var(--border2);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.leaflet-popup-tip{background:var(--bg2);border:1px solid var(--border2)}
+.leaflet-popup-close-button{color:var(--muted)!important}
+.leaflet-popup-close-button:hover{color:var(--off)!important}
+.map-pop{min-width:210px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;line-height:1.45}
+.map-pop-title{font-size:13px;font-weight:800;color:var(--white);margin-bottom:2px}
+.map-pop-sub{font-size:10px;color:var(--sky);font-weight:700;margin-bottom:8px}
+.map-pop-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:1px solid var(--border)}
+.map-pop-lbl{color:var(--muted);font-weight:600}
+.map-pop-val{font-weight:800;color:var(--off)}
+.map-note{padding:10px 16px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+@media(max-width:768px){
+  #sabahMap{height:60vh;min-height:360px}
+}
 </style>
 </head>
 <body>
@@ -583,6 +608,12 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
     <button class="sidebar-toggle" onclick="toggleSidebar()" title="Collapse sidebar">◀</button>
   </div>
   <div class="sidebar-nav">
+    <div class="sidebar-item active" id="navDash" onclick="setView('dashboard')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span>Dashboard</span>
+    </div>
+    <div class="sidebar-item" id="navMap" onclick="setView(S.view==='map'?'dashboard':'map')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span><span>Sabah Map</span>
+    </div>
     <div class="sidebar-item" onclick="openReportModal()">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Generate Report</span>
     </div>
@@ -766,15 +797,16 @@ const CHURCH_ID = '1Kw04DaAB0AG1mrv_nqrXuHmbYVdvJ1b8DKZkRYBCIyo';
 const SCHOOL_ID = '1JmzWY0wpXu6GXMdtXRRQjO_PpOH0oHiNRjPA5BBlrUU';
 const CHURCH_GIDS = { 2023: '0', 2024: '1678278838', 2025: '290369180', 2026: '2070450240' };
 const SCHOOL_GIDS = { 2023: '0', 2024: '308447492',  2025: '816919702', 2026: '1527293539' };
+const LOCATIONS_GID = '221915443';
 const YEARS = [2023, 2024, 2025, 2026];
 const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3ee','#f97316','#a3e635','#fb7185','#06b6d4','#84cc16'];
 
 const S = {
-  mode: 'church', year: 2025, selectedYears: [2025],
-  cData: {}, sData: {},
+  mode: 'church', view: 'dashboard', year: 2025, selectedYears: [2025],
+  cData: {}, sData: {}, locations: [], locIndex: {},
   search: '', fSt: '', fWil: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
-  charts: {}, repCharts: {},
+  charts: {}, repCharts: {}, map: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
 };
 // ⚠️ SECURITY: This API key is exposed client-side. Anyone viewing the page source can
@@ -792,7 +824,7 @@ function fetchCSV(id, gid, label, bust) {
       complete: r => {
         const rows = r.data;
         if (!rows.length) { S.debugLog[label] = { error: 'No rows' }; ok([]); return; }
-        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering'];
+        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering','latitude','longitude'];
         let hIdx = -1, bestScore = 0;
         for (let i = 0; i < Math.min(rows.length, 8); i++) {
           const str = rows[i].map(c => (c||'').toString().toLowerCase()).join(' ');
@@ -808,7 +840,10 @@ function fetchCSV(id, gid, label, bust) {
         S.debugLog[label].sampleRow = rows[hIdx + 1] ? rows[hIdx + 1].slice(0, 12) : null;
         S.debugLog[label].fullFirstRow = rows[hIdx + 1] || null;
         const isChurchSheet = label.startsWith('church');
-          const EXPECTED_ORDER = isChurchSheet
+        const isLocSheet = label === 'locations';
+          const EXPECTED_ORDER = isLocSheet
+            ? ['wilayah','daerah','gereja','latitude','longitude']
+            : isChurchSheet
             ? ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection']
             : ['school','bank record','closing fund bal','status','school pic','report collection'];
         for (let i = 0; i < EXPECTED_ORDER.length && i < headers.length; i++) {
@@ -850,12 +885,38 @@ function fetchCSV(id, gid, label, bust) {
   });
 }
 
+function normLocKey(s) { return (s || '').toLowerCase().trim().replace(/\s+/g, ' '); }
+function buildLocationIndex(rows) {
+  const idx = { byWil: {}, byName: {} };
+  (rows || []).forEach(r => {
+    const g = normLocKey(getVal(r, 'gereja'));
+    const w = normLocKey(getVal(r, 'wilayah'));
+    const lat = parseFloat(getVal(r, 'latitude', 'lat'));
+    const lng = parseFloat(getVal(r, 'longitude', 'lng', 'lon', 'long'));
+    if (!g || isNaN(lat) || isNaN(lng)) return;
+    if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+    const entry = { lat, lng, wilayah: getVal(r, 'wilayah'), daerah: getVal(r, 'daerah'), gereja: getVal(r, 'gereja') };
+    if (w) idx.byWil[g + '|' + w] = entry;
+    if (!idx.byName[g]) idx.byName[g] = entry;
+  });
+  return idx;
+}
+function findLocation(row) {
+  const g = normLocKey(getVal(row, 'gereja'));
+  const w = normLocKey(getVal(row, 'wilayah'));
+  if (!g) return null;
+  return (w && S.locIndex.byWil && S.locIndex.byWil[g + '|' + w]) || (S.locIndex.byName && S.locIndex.byName[g]) || null;
+}
+
 async function loadAll() {
   document.getElementById('main').innerHTML = '<div class="center-state"><div class="spin"></div><div>Loading data from Google Sheets…</div></div>';
-  const fetches = YEARS.flatMap(yr => [
-    fetchCSV(CHURCH_ID, CHURCH_GIDS[yr], `church-${yr}`, S._hardRefresh).then(d => { S.cData[yr] = d; }).catch(() => { S.cData[yr] = []; }),
-    fetchCSV(SCHOOL_ID, SCHOOL_GIDS[yr], `school-${yr}`, S._hardRefresh).then(d => { S.sData[yr] = d; }).catch(() => { S.sData[yr] = []; }),
-  ]);
+  const fetches = [
+    ...YEARS.flatMap(yr => [
+      fetchCSV(CHURCH_ID, CHURCH_GIDS[yr], `church-${yr}`, S._hardRefresh).then(d => { S.cData[yr] = d; }).catch(() => { S.cData[yr] = []; }),
+      fetchCSV(SCHOOL_ID, SCHOOL_GIDS[yr], `school-${yr}`, S._hardRefresh).then(d => { S.sData[yr] = d; }).catch(() => { S.sData[yr] = []; }),
+    ]),
+    fetchCSV(CHURCH_ID, LOCATIONS_GID, 'locations', S._hardRefresh).then(d => { S.locations = d; S.locIndex = buildLocationIndex(d); }).catch(() => { S.locations = []; S.locIndex = { byWil: {}, byName: {} }; }),
+  ];
   await Promise.all(fetches);
   S._hardRefresh = false;
   document.getElementById('reportModal').style.display = 'none';
@@ -863,7 +924,7 @@ async function loadAll() {
   renderAll();
 }
 
-async function doRefresh() { destroyCharts(); S.cData = {}; S.sData = {}; S._hardRefresh = true; await loadAll(); }
+async function doRefresh() { destroyCharts(); destroyMap(); S.cData = {}; S.sData = {}; S.locations = []; S.locIndex = {}; S._hardRefresh = true; await loadAll(); }
 
 function getVal(row, ...keys) {
   const rKeys = Object.keys(row);
@@ -936,6 +997,7 @@ function daerStats(rows, wilFilter) {
 function trends() { return YEARS.map(yr => { const s = stats(S.mode === 'church' ? (S.cData[yr] || []) : (S.sData[yr] || [])); return { yr, t: s.t, a: s.a, pct: s.pct }; }); }
 
 function destroyCharts() { Object.values(S.charts).forEach(c => { try { c.destroy(); } catch(e) {} }); S.charts = {}; }
+function destroyMap() { if (S.map) { try { S.map.remove(); } catch(e) {} S.map = null; } }
 function destroyRepCharts() { Object.values(S.repCharts).forEach(c => { try { c.destroy(); } catch(e) {} }); S.repCharts = {}; }
 function mkChart(id, cfg, isReport = false) {
   const el = document.getElementById(id); if (!el) return;
@@ -980,7 +1042,145 @@ document.addEventListener('click', function(e) {
     p.style.display = 'none';
   }
 });
-function renderAll() { const tb = document.getElementById('tbarSearch'); if (tb) tb.value = S.search; destroyCharts(); renderYrs(); applyChartDefaults(false); const m = document.getElementById('main'); S.mode === 'church' ? renderChurch(m) : renderSchool(m); document.getElementById('ft').style.display = ''; document.getElementById('ftT').textContent = new Date().toLocaleString('en-MY'); const badge = document.getElementById('modeBadge'); if (badge) badge.textContent = S.mode === 'church' ? '⛪ Church' : '🏫 School'; }
+function setView(v) {
+  S.view = v;
+  if (v === 'map' && S.mode !== 'church') S.mode = 'church';
+  renderAll();
+}
+function renderAll() {
+  const tb = document.getElementById('tbarSearch');
+  if (tb) tb.value = S.search;
+  destroyCharts();
+  destroyMap();
+  renderYrs();
+  applyChartDefaults(false);
+  const nd = document.getElementById('navDash'), nm = document.getElementById('navMap');
+  if (nd) nd.classList.toggle('active', S.view === 'dashboard');
+  if (nm) nm.classList.toggle('active', S.view === 'map');
+  const m = document.getElementById('main');
+  if (S.view === 'map') renderMap(m);
+  else S.mode === 'church' ? renderChurch(m) : renderSchool(m);
+  document.getElementById('ft').style.display = '';
+  document.getElementById('ftT').textContent = new Date().toLocaleString('en-MY');
+  const badge = document.getElementById('modeBadge');
+  if (badge) badge.textContent = S.mode === 'church' ? '⛪ Church' : '🏫 School';
+}
+
+function renderMap(m) {
+  const rows = [];
+  S.selectedYears.forEach(yr => {
+    (S.cData[yr] || []).forEach(r => rows.push(Object.assign({}, r, { _year: yr })));
+  });
+  const wils = uniq(rows, 'wilayah');
+  // Dedupe by church+wilayah so latest selected year wins when multiple years are active
+  const latestMap = new Map();
+  rows.forEach(r => {
+    const key = normLocKey(getVal(r, 'gereja')) + '|' + normLocKey(getVal(r, 'wilayah'));
+    const prev = latestMap.get(key);
+    const years = prev ? [...prev._years] : [];
+    if (!years.includes(r._year)) years.push(r._year);
+    latestMap.set(key, Object.assign({}, r, { _years: years }));
+  });
+  let churches = Array.from(latestMap.values());
+  if (S.search) {
+    const q = S.search.toLowerCase();
+    churches = churches.filter(r => ['wilayah','daerah','gereja','type'].some(k => getVal(r, k).toLowerCase().includes(q)));
+  }
+  if (S.fWil) churches = churches.filter(r => getVal(r, 'wilayah') === S.fWil);
+  if (S.fSt) churches = churches.filter(r => getSt(r) === S.fSt);
+
+  const pins = [];
+  let missingCount = 0;
+  churches.forEach(r => {
+    const loc = findLocation(r);
+    if (loc) pins.push({ row: r, loc });
+    else missingCount++;
+  });
+
+  m.innerHTML = `<div class="fade-in">
+    <div class="page-header">
+      <div class="mode-label lbl-c">🗺️ Sabah Church Map · ${yrLabel()}</div>
+      <h1 class="page-title">Sabah Church <em>Locations</em> <span class="ac-blue">Map</span></h1>
+      <p class="page-sub">Showing <strong>${pins.length}</strong> of <strong>${churches.length}</strong> churches with coordinates · ${yrLabel()}${S.fWil ? ` &nbsp;·&nbsp; Filtered: <strong style="color:var(--white)">${S.fWil}</strong> <button onclick="fwil('')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit">✕ Clear</button>` : ''}</p>
+    </div>
+    <div class="map-card">
+      <div class="map-toolbar">
+        <div class="map-filters">
+          <select class="flt" onchange="S.fWil=this.value;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select>
+          <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
+        </div>
+        <div class="map-legend">
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#10b981"></span>Audited</span>
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#f59e0b"></span>WIP</span>
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#38bdf8"></span>Awaiting</span>
+          <span class="map-leg-item"><span class="map-leg-dot" style="background:#ef4444"></span>Pending</span>
+        </div>
+      </div>
+      <div id="sabahMap"></div>
+      <div class="map-note">
+        <span>📍 ${pins.length} pinned on map${missingCount ? ` &nbsp;·&nbsp; ${missingCount} church${missingCount===1?'':'es'} missing coordinates in Locations tab` : ' &nbsp;·&nbsp; All filtered churches mapped!'}</span>
+        <span>${S.locations.length} total rows loaded from Locations tab</span>
+      </div>
+    </div>
+  </div>`;
+
+  setTimeout(() => initSabahMap(pins), 30);
+}
+
+function initSabahMap(pins) {
+  const el = document.getElementById('sabahMap');
+  if (!el || typeof L === 'undefined') return;
+  const darkLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+    attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+  });
+  const streetLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+  });
+  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    attribution: '&copy; Esri', maxZoom: 19
+  });
+
+  const map = L.map(el, { center: [5.45, 116.85], zoom: 8, layers: [darkLayer] });
+  S.map = map;
+  L.control.layers({ 'Dark': darkLayer, 'Street': streetLayer, 'Satellite': satLayer }, null, { position: 'topright' }).addTo(map);
+
+  const colorMap = { Audited: '#10b981', WIP: '#f59e0b', 'Awaiting Response': '#38bdf8', Pending: '#ef4444' };
+  const bounds = [];
+
+  pins.forEach(({ row, loc }) => {
+    const st = getSt(row);
+    const color = colorMap[st] || '#ef4444';
+    const marker = L.circleMarker([loc.lat, loc.lng], {
+      radius: 7,
+      color: '#ffffff',
+      weight: 1.5,
+      fillColor: color,
+      fillOpacity: 0.9
+    }).addTo(map);
+
+    const name = getVal(row, 'gereja') || loc.gereja || '—';
+    const wil = getVal(row, 'wilayah') || loc.wilayah || '—';
+    const daer = getVal(row, 'daerah') || loc.daerah || '—';
+    const yrTxt = row._years && row._years.length > 1 ? `FY${row._years.join(', FY')}` : `FY${row._year}`;
+
+    marker.bindPopup(`
+      <div class="map-pop">
+        <div class="map-pop-title">${name}</div>
+        <div class="map-pop-sub">📍 ${wil} · ${daer} (${yrTxt})</div>
+        <div style="margin-bottom:8px">${pill(st)}</div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Tithes</span><span class="map-pop-val" style="color:var(--cyan)">${fRM(getTithes(row))}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${getBank(row)}</span></div>
+      </div>
+    `);
+    bounds.push([loc.lat, loc.lng]);
+  });
+
+  if (bounds.length > 0) {
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
+  }
+}
 
 function renderChurch(m) {
   const rows = cur(); const s = stats(rows); const wil = wilStats(rows); const dae = daerStats(rows, S.fWil || null); const tr = trends();
@@ -1140,6 +1340,7 @@ function aniPct(id, target) { const el = document.getElementById(id); if (!el) r
 
 function setMode(m) {
   S.mode = m; S.search = ''; S.fSt = ''; S.fWil = ''; S.page = 1;
+  if (m !== 'church' && S.view === 'map') S.view = 'dashboard';
   ['btnC', 'btnS'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -1332,6 +1533,9 @@ function showDebug() {
     else box.textContent += 'No data.\n';
     box.textContent += '\n\n';
   });
+  box.textContent += `=== locations ===\n`;
+  box.textContent += S.debugLog['locations'] ? JSON.stringify(S.debugLog['locations'], null, 2) : 'No data.\n';
+  box.textContent += '\n';
   document.getElementById('debugModal').style.display = 'block';
 }
 
