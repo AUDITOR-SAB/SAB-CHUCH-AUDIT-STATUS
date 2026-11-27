@@ -7,8 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.css" crossorigin="">
+<script src="https://unpkg.com/maplibre-gl@5.1.0/dist/maplibre-gl.js" crossorigin=""></script>
 <style>
 :root{
   --bg:#080c18;--bg2:#0d1326;--bg3:#121a30;
@@ -563,12 +563,15 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-bulb.is-lit .map-bulb-halo{inset:-9px;opacity:.6;animation-duration:1.3s}
 .map-bulb.is-lit .map-bulb-core{width:15px;height:15px;box-shadow:0 0 14px var(--c), 0 0 30px var(--c), 0 0 44px var(--c)}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
-#sabahMap{width:100%;height:calc(100vh - 280px);min-height:460px;background:#0a0f1e;z-index:1}
-#sabahMap.map-dark-tiles .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}
-.leaflet-popup-content-wrapper{background:var(--bg2);color:var(--off);border:1px solid var(--border2);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
-.leaflet-popup-tip{background:var(--bg2);border:1px solid var(--border2)}
-.leaflet-popup-close-button{color:var(--muted)!important}
-.leaflet-popup-close-button:hover{color:var(--off)!important}
+#sabahMap{width:100%;height:calc(100vh - 280px);min-height:480px;background:radial-gradient(circle at center,#0d1630 0%,#050814 70%,#02040a 100%);z-index:1}
+#sabahMap.map-dark-tiles .maplibregl-canvas{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%)}
+.maplibregl-popup-content{background:var(--bg2)!important;color:var(--off)!important;border:1px solid var(--border2);border-radius:10px!important;box-shadow:0 8px 30px rgba(0,0,0,.6)!important;padding:12px 14px!important}
+.maplibregl-popup-tip{border-top-color:var(--bg2)!important;border-bottom-color:var(--bg2)!important}
+.maplibregl-popup-close-button{color:var(--muted)!important;font-size:16px!important;padding:2px 6px!important}
+.maplibregl-popup-close-button:hover{color:var(--off)!important;background:transparent!important}
+.map-ctrl-btn{padding:4px 10px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.map-ctrl-btn:hover{color:var(--off);border-color:var(--border2);background:rgba(255,255,255,.08)}
+.map-ctrl-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}
 .map-pop{min-width:210px;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;line-height:1.45}
 .map-pop-title{font-size:13px;font-weight:800;color:var(--white);margin-bottom:2px}
 .map-pop-sub{font-size:10px;color:var(--sky);font-weight:700;margin-bottom:8px}
@@ -1145,6 +1148,9 @@ function renderMap(m) {
         <div class="map-filters">
           <select class="flt" onchange="S.fWil=this.value;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select>
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
+          <button class="map-ctrl-btn" onclick="flyGlobe()" title="Zoom out to 3D Earth">🌍 Globe</button>
+          <button class="map-ctrl-btn" onclick="flySabah()" title="Focus on Sabah">📍 Sabah</button>
+          <button class="map-ctrl-btn on" id="btnMapLayer" onclick="cycleMapLayer()" title="Switch map style">🌙 Dark</button>
         </div>
         <div class="map-legend">
           ${[['Audited','Audited','#10b981'],['WIP','WIP','#f59e0b'],['Awaiting Response','Awaiting','#38bdf8'],['Pending','Pending','#ef4444']].map(([val,lbl,col]) =>
@@ -1163,49 +1169,90 @@ function renderMap(m) {
   setTimeout(() => initSabahMap(pins), 30);
 }
 
+function flyGlobe() {
+  if (S.map) S.map.flyTo({ center: [116.85, 5.45], zoom: 2.3, pitch: 15, bearing: 0, duration: 1400 });
+}
+function flySabah() {
+  if (!S.map) return;
+  if (S._mapBounds) {
+    S.map.fitBounds(S._mapBounds, { padding: 60, maxZoom: 12, pitch: 25, duration: 1400 });
+  } else {
+    S.map.flyTo({ center: [116.85, 5.45], zoom: 7.8, pitch: 25, bearing: 0, duration: 1400 });
+  }
+}
+function cycleMapLayer() {
+  if (!S.map) return;
+  const order = ['dark', 'street', 'sat'];
+  const labels = { dark: '🌙 Dark', street: '🗺️ Street', sat: '🛰️ Satellite' };
+  const next = order[(order.indexOf(S._mapLayer || 'dark') + 1) % order.length];
+  S._mapLayer = next;
+  const el = document.getElementById('sabahMap');
+  if (el) el.classList.toggle('map-dark-tiles', next === 'dark');
+  const btn = document.getElementById('btnMapLayer');
+  if (btn) btn.textContent = labels[next];
+  if (S.map.getLayer('osm-layer')) S.map.setLayoutProperty('osm-layer', 'visibility', next === 'sat' ? 'none' : 'visible');
+  if (S.map.getLayer('sat-layer')) S.map.setLayoutProperty('sat-layer', 'visibility', next === 'sat' ? 'visible' : 'none');
+}
+
 function initSabahMap(pins) {
   const el = document.getElementById('sabahMap');
-  if (!el || typeof L === 'undefined') return;
+  if (!el || typeof maplibregl === 'undefined') return;
+  S._mapLayer = 'dark';
   el.classList.add('map-dark-tiles');
-  const darkLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
-  });
-  const streetLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
-  });
-  const satLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    attribution: '&copy; Esri', maxZoom: 19
-  });
 
-  const map = L.map(el, { center: [5.45, 116.85], zoom: 8, layers: [darkLayer] });
-  S.map = map;
-  map.on('baselayerchange', function(e) {
-    el.classList.toggle('map-dark-tiles', e.name === 'Dark');
+  const map = new maplibregl.Map({
+    container: el,
+    center: [116.85, 5.45],
+    zoom: 2.5,
+    pitch: 18,
+    style: {
+      version: 8,
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256,
+          attribution: '&copy; OpenStreetMap contributors'
+        },
+        sat: {
+          type: 'raster',
+          tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+          tileSize: 256,
+          attribution: '&copy; Esri'
+        }
+      },
+      layers: [
+        { id: 'osm-layer', type: 'raster', source: 'osm', layout: { visibility: 'visible' } },
+        { id: 'sat-layer', type: 'raster', source: 'sat', layout: { visibility: 'none' } }
+      ]
+    }
   });
-  L.control.layers({ 'Dark': darkLayer, 'Street': streetLayer, 'Satellite': satLayer }, null, { position: 'topright' }).addTo(map);
+  S.map = map;
+  map.addControl(new maplibregl.NavigationControl(), 'top-right');
+
+  map.on('style.load', () => {
+    try { map.setProjection({ type: 'globe' }); } catch(e) {}
+  });
 
   const colorMap = { Audited: '#10b981', WIP: '#f59e0b', 'Awaiting Response': '#38bdf8', Pending: '#ef4444' };
-  const bounds = [];
+  const bounds = new maplibregl.LngLatBounds();
+  let hasBounds = false;
 
   pins.forEach(({ row, loc }) => {
     const st = getSt(row);
     const color = colorMap[st] || '#ef4444';
     const isLit = Boolean(S.fSt && S.fSt === st);
-    const icon = L.divIcon({
-      className: 'map-bulb-icon',
-      html: `<div class="map-bulb${isLit ? ' is-lit' : ''}" style="--c:${color}"><span class="map-bulb-halo"></span><span class="map-bulb-core"></span></div>`,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-      popupAnchor: [0, -10]
-    });
-    const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
+    const bulbEl = document.createElement('div');
+    bulbEl.className = `map-bulb${isLit ? ' is-lit' : ''}`;
+    bulbEl.style.setProperty('--c', color);
+    bulbEl.innerHTML = '<span class="map-bulb-halo"></span><span class="map-bulb-core"></span>';
 
     const name = getVal(row, 'gereja') || loc.gereja || '—';
     const wil = getVal(row, 'wilayah') || loc.wilayah || '—';
     const daer = getVal(row, 'daerah') || loc.daerah || '—';
     const yrTxt = row._years && row._years.length > 1 ? `FY${row._years.join(', FY')}` : `FY${row._year}`;
 
-    marker.bindPopup(`
+    const popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(`
       <div class="map-pop">
         <div class="map-pop-title">${name}</div>
         <div class="map-pop-sub">📍 ${wil} · ${daer} (${yrTxt})</div>
@@ -1216,12 +1263,18 @@ function initSabahMap(pins) {
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${getBank(row)}</span></div>
       </div>
     `);
-    bounds.push([loc.lat, loc.lng]);
+
+    new maplibregl.Marker({ element: bulbEl })
+      .setLngLat([loc.lng, loc.lat])
+      .setPopup(popup)
+      .addTo(map);
+
+    bounds.extend([loc.lng, loc.lat]);
+    hasBounds = true;
   });
 
-  if (bounds.length > 0) {
-    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 13 });
-  }
+  S._mapBounds = hasBounds ? bounds : null;
+  setTimeout(() => flySabah(), 650);
 }
 
 function renderChurch(m) {
