@@ -897,6 +897,26 @@ function fetchCSV(id, gid, label, bust) {
 
 function normLocKey(s) { return (s || '').toLowerCase().trim().replace(/\s+/g, ' '); }
 function normWilKey(s) { return normLocKey(s).replace(/^wilayah\s*/i, ''); }
+function parseCoord(val) {
+  if (val == null) return NaN;
+  const s = val.toString().trim();
+  if (!s) return NaN;
+  // Support DMS / DM like 6°16'31.14"N or 6° 9'6.49"N
+  const dms = s.match(/(-?\d+(?:\.\d+)?)\s*°\s*(\d+(?:\.\d+)?)\s*[′']\s*(?:(\d+(?:\.\d+)?)\s*[″"]?)?\s*([NSEW])?/i);
+  if (dms) {
+    const deg = parseFloat(dms[1]);
+    const min = parseFloat(dms[2]) || 0;
+    const sec = parseFloat(dms[3]) || 0;
+    const hemi = (dms[4] || '').toUpperCase();
+    let dec = Math.abs(deg) + min / 60 + sec / 3600;
+    if (deg < 0 || hemi === 'S' || hemi === 'W') dec = -dec;
+    return dec;
+  }
+  // Support plain decimal degrees (optionally with N/S/E/W)
+  const num = parseFloat(s.replace(/[^0-9.-]/g, ''));
+  if (isNaN(num)) return NaN;
+  return /[SW]$/i.test(s) ? -Math.abs(num) : num;
+}
 function buildLocationIndex(rows) {
   const idx = { byWil: {}, byName: {} };
   (rows || []).forEach(r => {
@@ -908,8 +928,8 @@ function buildLocationIndex(rows) {
       const parts = rawLat.split(',');
       rawLat = parts[0]; rawLng = parts[1];
     }
-    const lat = parseFloat(rawLat);
-    const lng = parseFloat(rawLng);
+    const lat = parseCoord(rawLat);
+    const lng = parseCoord(rawLng);
     if (!g || isNaN(lat) || isNaN(lng)) return;
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
     const entry = { lat, lng, wilayah: getVal(r, 'wilayah'), daerah: getVal(r, 'daerah'), gereja: getVal(r, 'gereja') };
