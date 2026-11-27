@@ -213,6 +213,10 @@ main{flex:1;padding:24px 28px 60px;max-width:1400px;width:100%}
 .rc-col{background:rgba(34,211,238,.1);color:#67e8f9}
 .rc-na{background:rgba(148,163,184,.1);color:#cbd5e1}
 .rc-pend{background:rgba(239,68,68,.1);color:#fca5a5}
+.aud-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;background:rgba(99,102,241,.14);color:#a5b4fc;white-space:nowrap}
+.aud-badge.aud-1{background:rgba(34,211,238,.14);color:#67e8f9}
+.aud-badge.aud-2{background:rgba(240,180,41,.14);color:#fcd34d}
+.aud-badge.aud-none{background:rgba(148,163,184,.08);color:var(--muted2)}
 .bb{padding:2px 7px;border-radius:8px;font-size:10px;font-weight:700}
 .ba{background:rgba(16,185,129,.1);color:#4ade80}
 .bd{background:rgba(245,158,11,.1);color:#fcd34d}
@@ -817,7 +821,7 @@ const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3e
 const S = {
   mode: 'church', view: 'dashboard', year: 2025, selectedYears: [2025],
   cData: {}, sData: {}, locations: [], locIndex: {},
-  search: '', fSt: '', fWil: '',
+  search: '', fSt: '', fWil: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
   charts: {}, repCharts: {}, map: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
@@ -837,7 +841,7 @@ function fetchCSV(id, gid, label, bust) {
       complete: r => {
         const rows = r.data;
         if (!rows.length) { S.debugLog[label] = { error: 'No rows' }; ok([]); return; }
-        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering','latitude','longitude'];
+        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering','latitude','longitude','audited by','auditor'];
         let hIdx = -1, bestScore = 0;
         for (let i = 0; i < Math.min(rows.length, 8); i++) {
           const str = rows[i].map(c => (c||'').toString().toLowerCase()).join(' ');
@@ -857,7 +861,7 @@ function fetchCSV(id, gid, label, bust) {
           const EXPECTED_ORDER = isLocSheet
             ? ['wilayah','daerah','gereja','latitude','longitude']
             : isChurchSheet
-            ? ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection']
+            ? ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection','audited by']
             : ['school','bank record','closing fund bal','status','school pic','report collection'];
         for (let i = 0; i < EXPECTED_ORDER.length && i < headers.length; i++) {
           if (headers[i] === '') headers[i] = EXPECTED_ORDER[i];
@@ -994,6 +998,31 @@ function getSt(r) {
 
 function getBank(r) { return getVal(r, 'bank record', 'bank') || 'No data'; }
 function getRC(r) { return getVal(r, 'report collection', 'collection') || ''; }
+function getAuditor(r) { return getVal(r, 'audited by', 'auditor') || ''; }
+function auditorBadge(name) {
+  if (!name) return `<span class="aud-badge aud-none">—</span>`;
+  const list = uniq(cur(), 'audited by');
+  const idx = list.indexOf(name);
+  const cls = idx === 0 ? 'aud-1' : idx === 1 ? 'aud-2' : '';
+  return `<span class="aud-badge ${cls}">👤 ${name}</span>`;
+}
+function auditorStats(rows) {
+  const m = {};
+  rows.forEach(r => {
+    const a = getAuditor(r) || 'Unassigned';
+    if (!m[a]) m[a] = { t:0, a:0, w:0, ar:0, p:0 };
+    m[a].t++;
+    const s = getSt(r);
+    if (s === 'Audited') m[a].a++;
+    else if (s === 'WIP') m[a].w++;
+    else if (s === 'Awaiting Response') m[a].ar++;
+    else m[a].p++;
+  });
+  return Object.entries(m)
+    .map(([n, d]) => ({ n, ...d, pct: d.t ? Math.round(d.a / d.t * 100) : 0 }))
+    .sort((a, b) => (a.n === 'Unassigned') - (b.n === 'Unassigned') || b.t - a.t);
+}
+function faud(a) { S.fAud = S.fAud === a ? '' : a; S.page = 1; renderAll(); }
 function getFund(r) { const n = parseFloat(getVal(r, 'closing fund bal', 'fund', 'balance').replace(/[^0-9.-]/g, '')); return isNaN(n) ? null : n; }
 function getTithes(r) { const n = parseFloat(getVal(r, 'tithes', 'tithe').replace(/[^0-9.-]/g, '')); return isNaN(n) ? null : n; }
 function getOfferings(r) { const n = parseFloat(getVal(r, 'offerings', 'offering').replace(/[^0-9.-]/g, '')); return isNaN(n) ? null : n; }
@@ -1112,6 +1141,7 @@ function renderMap(m) {
     (S.cData[yr] || []).forEach(r => rows.push(Object.assign({}, r, { _year: yr })));
   });
   const wils = uniq(rows, 'wilayah');
+  const auds = uniq(rows, 'audited by');
   // Dedupe by church+wilayah so latest selected year wins when multiple years are active
   const latestMap = new Map();
   rows.forEach(r => {
@@ -1124,10 +1154,11 @@ function renderMap(m) {
   let churches = Array.from(latestMap.values());
   if (S.search) {
     const q = S.search.toLowerCase();
-    churches = churches.filter(r => ['wilayah','daerah','gereja','type'].some(k => getVal(r, k).toLowerCase().includes(q)));
+    churches = churches.filter(r => ['wilayah','daerah','gereja','type','audited by'].some(k => getVal(r, k).toLowerCase().includes(q)));
   }
   if (S.fWil) churches = churches.filter(r => getVal(r, 'wilayah') === S.fWil);
   if (S.fSt) churches = churches.filter(r => getSt(r) === S.fSt);
+  if (S.fAud) churches = churches.filter(r => S.fAud === '__none__' ? !getAuditor(r) : getAuditor(r) === S.fAud);
 
   const pins = [];
   let missingCount = 0;
@@ -1148,6 +1179,7 @@ function renderMap(m) {
         <div class="map-filters">
           <select class="flt" onchange="S.fWil=this.value;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select>
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
+          <select class="flt" onchange="S.fAud=this.value;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select>
           <button class="map-ctrl-btn" onclick="flyGlobe()" title="Zoom out to 3D Earth">🌍 Globe</button>
           <button class="map-ctrl-btn" onclick="flySabah()" title="Focus on Sabah">📍 Sabah</button>
           <button class="map-ctrl-btn on" id="btnMapLayer" onclick="cycleMapLayer()" title="Switch map style">🌙 Dark</button>
@@ -1261,6 +1293,7 @@ function initSabahMap(pins) {
         <div class="map-pop-row"><span class="map-pop-lbl">Tithes</span><span class="map-pop-val" style="color:var(--cyan)">${fRM(getTithes(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${getBank(row)}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${getAuditor(row) || '—'}</span></div>
       </div>
     `);
 
@@ -1308,6 +1341,7 @@ function renderChurch(m) {
     </div>
     <div class="sec">Wilayah Cards <span style="font-size:10px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted)">&nbsp;— click to filter Daerah & table</span></div>
     <div class="wgrid">${wil.length? wil.map(w => `<div class="wcard${S.fWil === w.n ? ' act' : ''}" onclick="fwil('${escQ(w.n)}')"><div class="wname">📍 ${w.n}</div><div class="wstats"><div class="ws"><span class="wsv" style="color:#4ade80">${w.a}</span><span class="wsl">Audited</span></div><div class="ws"><span class="wsv" style="color:#fcd34d">${w.w}</span><span class="wsl">WIP</span></div><div class="ws"><span class="wsv" style="color:#7dd3fc">${w.ar||0}</span><span class="wsl">Awaiting</span></div><div class="ws"><span class="wsv" style="color:#fca5a5">${w.p}</span><span class="wsl">Pending</span></div><div class="ws"><span class="wsv" style="color:var(--sky)">${w.t}</span><span class="wsl">Total</span></div></div><div class="wprog"><div class="wfill" style="width:${w.pct}%"></div></div><div class="wpct">${w.pct}% audited &nbsp;·&nbsp; ${fRM(w.fund)}</div></div>`).join(''): '<div style="color:var(--muted);padding:20px;font-size:13px;font-weight:600">No data for selected years</div>'}</div>
+    ${auditorSection(rows)}
     ${topFunds(rows)}
     ${topGivings(rows)}
     <div class="sec" style="margin-top:4px">Church Records</div>
@@ -1402,25 +1436,37 @@ function topGivings(rows) {
   </div>`;
 }
 
+function auditorSection(rows) {
+  const auds = auditorStats(rows);
+  if (!auds.some(a => a.n !== 'Unassigned')) return '';
+  return `<div class="sec">Auditor Workload <span style="font-size:10px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--muted)">&nbsp;— click to filter table</span></div>
+  <div class="wgrid">${auds.map(a => {
+    const val = a.n === 'Unassigned' ? '__none__' : a.n;
+    return `<div class="wcard${S.fAud === val ? ' act' : ''}" onclick="faud('${escQ(val)}')"><div class="wname">👤 ${a.n}</div><div class="wstats"><div class="ws"><span class="wsv" style="color:#4ade80">${a.a}</span><span class="wsl">Audited</span></div><div class="ws"><span class="wsv" style="color:#fcd34d">${a.w}</span><span class="wsl">WIP</span></div><div class="ws"><span class="wsv" style="color:#7dd3fc">${a.ar}</span><span class="wsl">Awaiting</span></div><div class="ws"><span class="wsv" style="color:#fca5a5">${a.p}</span><span class="wsl">Pending</span></div><div class="ws"><span class="wsv" style="color:var(--sky)">${a.t}</span><span class="wsl">Total</span></div></div><div class="wprog"><div class="wfill" style="width:${a.pct}%"></div></div><div class="wpct">${a.pct}% audited</div></div>`;
+  }).join('')}</div>`;
+}
+
 function churchTbl(rows) {
   const multi = S.selectedYears.length > 1;
   const wils = uniq(rows, 'wilayah');
-  const COLS = multi ? ['Year','Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Status']
-                    : ['Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Status'];
+  const auds = uniq(rows, 'audited by');
+  const COLS = multi ? ['Year','Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Audited By','Status']
+                    : ['Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Audited By','Status'];
   let filt = rows;
-  if (S.search) { const q = S.search.toLowerCase(); filt = filt.filter(r => ['wilayah','daerah','gereja','type'].some(k => getVal(r, k).toLowerCase().includes(q))); }
+  if (S.search) { const q = S.search.toLowerCase(); filt = filt.filter(r => ['wilayah','daerah','gereja','type','audited by'].some(k => getVal(r, k).toLowerCase().includes(q))); }
   if (S.fSt) filt = filt.filter(r => getSt(r) === S.fSt);
   if (S.fWil) filt = filt.filter(r => getVal(r, 'wilayah') === S.fWil);
+  if (S.fAud) filt = filt.filter(r => S.fAud === '__none__' ? !getAuditor(r) : getAuditor(r) === S.fAud);
   if (S.sc >= 0) {
-    const keyMap = multi ? { 0:'_year',1:'wilayah',2:'daerah',3:'gereja',4:'type',5:'bank',6:'fund',7:'tithes',8:'offerings',9:'collection',10:'status' }
-                        : { 0:'wilayah',1:'daerah',2:'gereja',3:'type',4:'bank',5:'fund',6:'tithes',7:'offerings',8:'collection',9:'status' };
+    const keyMap = multi ? { 0:'_year',1:'wilayah',2:'daerah',3:'gereja',4:'type',5:'bank',6:'fund',7:'tithes',8:'offerings',9:'collection',10:'audited by',11:'status' }
+                        : { 0:'wilayah',1:'daerah',2:'gereja',3:'type',4:'bank',5:'fund',6:'tithes',7:'offerings',8:'collection',9:'audited by',10:'status' };
     const k = keyMap[S.sc] || ''; filt = [...filt].sort((a, b) => { const av = getVal(a, k).toLowerCase(); const bv = getVal(b, k).toLowerCase(); return av < bv ? -S.sd : av > bv ? S.sd : 0; });
   }
   const tot = filt.length; const pages = Math.max(1, Math.ceil(tot / S.perPage)); const pg = Math.min(S.page, pages); const slice = filt.slice((pg-1)*S.perPage, pg*S.perPage); const sa = i => S.sc === i ? (S.sd === 1 ? ' ↑' : ' ↓') : '';
   const pNums = []; const used = new Set(); for (let i = 1; i <= pages; i++) { if (pages <= 7 || i === 1 || i === pages || Math.abs(i-pg) <= 1) { pNums.push(i); used.add(i); } else if (Math.abs(i-pg) === 2 && !used.has('…')) { pNums.push('…'); used.add('…'); } }
   const cols = COLS.length;
-  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span></div>
-  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${getVal(r,'wilayah')||'—'}</td><td>${getVal(r,'daerah')||'—'}</td><td style="font-weight:800">${getVal(r,'gereja')||'—'}</td><td style="color:var(--muted);font-weight:600">${getVal(r,'type')||'—'}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${pill(getSt(r))}</td></tr>`).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
+  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span></div>
+  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${getVal(r,'wilayah')||'—'}</td><td>${getVal(r,'daerah')||'—'}</td><td style="font-weight:800">${getVal(r,'gereja')||'—'}</td><td style="color:var(--muted);font-weight:600">${getVal(r,'type')||'—'}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
   ${pages > 1 ? `<div class="pgn"><span>${(pg-1)*S.perPage+1}–${Math.min(pg*S.perPage,tot)} of ${tot}</span><div class="pbtns"><button class="pbtn" onclick="S.page=Math.max(1,S.page-1);renderAll()" ${pg===1?'disabled':''}>‹</button>${pNums.map(n => n==='…'? `<button class="pbtn" disabled>…</button>`: `<button class="pbtn${n===pg?' on':''}" onclick="S.page=${n};renderAll()">${n}</button>`).join('')}<button class="pbtn" onclick="S.page=Math.min(${pages},S.page+1);renderAll()" ${pg===pages?'disabled':''}>›</button></div></div>` : ''}</div>`;
 }
 
@@ -1434,7 +1480,7 @@ function animB() { document.querySelectorAll('.bfill,.wfill,.kpi-bar-fill').forE
 function aniPct(id, target) { const el = document.getElementById(id); if (!el) return; let c = 0; const step = () => { if (c < target) { c++; el.textContent = c + '%'; requestAnimationFrame(step); } else el.textContent = target + '%'; }; step(); }
 
 function setMode(m) {
-  S.mode = m; S.search = ''; S.fSt = ''; S.fWil = ''; S.page = 1;
+  S.mode = m; S.search = ''; S.fSt = ''; S.fWil = ''; S.fAud = ''; S.page = 1;
   if (m !== 'church' && S.view === 'map') S.view = 'dashboard';
   ['btnC', 'btnS'].forEach(id => {
     const el = document.getElementById(id);
@@ -1462,7 +1508,7 @@ function toggleYear(y) {
     S.selectedYears.sort();
   }
   S.year = S.selectedYears[S.selectedYears.length - 1];
-  S.page = 1; S.search = ''; S.fSt = ''; S.fWil = '';
+  S.page = 1; S.search = ''; S.fSt = ''; S.fWil = ''; S.fAud = '';
   renderAll();
 }
 function srt(col) { if (S.sc === col) S.sd *= -1; else { S.sc = col; S.sd = 1; } renderAll(); }
@@ -1859,7 +1905,7 @@ function buildAIContext() {
   const topOfferings = totalRows.map(r => ({ n: getVal(r,'gereja')||'—', w: getVal(r,'wilayah')||'', v: getOfferings(r) })).filter(d => d.v).sort((a,b) => b.v - a.v).slice(0,5);
   return {
     app: 'SAB Mission Church Audit Dashboard',
-    dataFields: ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection'],
+    dataFields: ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection','audited by'],
     selectedYears: S.selectedYears,
     totalChurches: s.t,
     summary: {
@@ -1868,6 +1914,7 @@ function buildAIContext() {
       completionPct: s.pct, reportsCollected: s.rc_c, reportsPendingPickup: s.rc_p
     },
     perWilayah: wilArr,
+    perAuditor: auditorStats(totalRows).map(a => ({ auditor: a.n, total: a.t, audited: a.a, wip: a.w, awaiting: a.ar, pending: a.p, completionPct: a.pct })),
     top5ByTithes: topTithes.map(d => ({ church: d.n, wilayah: d.w, total: Math.round(d.v) })),
     top5ByOfferings: topOfferings.map(d => ({ church: d.n, wilayah: d.w, total: Math.round(d.v) })),
     perYear: Object.fromEntries(years.map(yr => { const ys = stats(S.cData[yr]||[]); return [yr, { churches: perYear[yr].count, tithes: Math.round(ys.tithes), offerings: Math.round(ys.offerings), fund: Math.round(ys.fund), audited: ys.a, wip: ys.w, awaiting: ys.ar, pending: ys.p, completionPct: ys.pct }]; }))
