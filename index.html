@@ -551,9 +551,18 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;position:relative}
 .map-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.015)}
 .map-filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.map-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11px;font-weight:600;color:var(--muted)}
-.map-leg-item{display:inline-flex;align-items:center;gap:5px}
-.map-leg-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.map-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--muted)}
+.map-leg-btn{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--muted);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
+.map-leg-btn:hover{color:var(--off);border-color:var(--border2);background:rgba(255,255,255,.06)}
+.map-leg-btn.on{color:var(--white);border-color:var(--c);background:color-mix(in srgb, var(--c) 18%, transparent);box-shadow:0 0 12px color-mix(in srgb, var(--c) 45%, transparent)}
+.map-leg-dot{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
+.map-bulb-icon{background:transparent!important;border:none!important}
+.map-bulb{position:relative;width:18px;height:18px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.map-bulb-halo{position:absolute;inset:-4px;border-radius:50%;background:var(--c);opacity:.38;animation:bulbPulse 2.2s ease-in-out infinite}
+.map-bulb-core{position:relative;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #ffffff 0%, var(--c) 45%, var(--c) 100%);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 10px var(--c), 0 0 22px var(--c)}
+.map-bulb.is-lit .map-bulb-halo{inset:-9px;opacity:.6;animation-duration:1.3s}
+.map-bulb.is-lit .map-bulb-core{width:15px;height:15px;box-shadow:0 0 14px var(--c), 0 0 30px var(--c), 0 0 44px var(--c)}
+@keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:460px;background:#0a0f1e;z-index:1}
 #sabahMap.map-dark-tiles .leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%)}
 .leaflet-popup-content-wrapper{background:var(--bg2);color:var(--off);border:1px solid var(--border2);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.55)}
@@ -887,13 +896,20 @@ function fetchCSV(id, gid, label, bust) {
 }
 
 function normLocKey(s) { return (s || '').toLowerCase().trim().replace(/\s+/g, ' '); }
+function normWilKey(s) { return normLocKey(s).replace(/^wilayah\s*/i, ''); }
 function buildLocationIndex(rows) {
   const idx = { byWil: {}, byName: {} };
   (rows || []).forEach(r => {
     const g = normLocKey(getVal(r, 'gereja'));
-    const w = normLocKey(getVal(r, 'wilayah'));
-    const lat = parseFloat(getVal(r, 'latitude', 'lat'));
-    const lng = parseFloat(getVal(r, 'longitude', 'lng', 'lon', 'long'));
+    const w = normWilKey(getVal(r, 'wilayah'));
+    let rawLat = getVal(r, 'latitude', 'lat');
+    let rawLng = getVal(r, 'longitude', 'lng', 'lon', 'long');
+    if (rawLat.includes(',') && !rawLng) {
+      const parts = rawLat.split(',');
+      rawLat = parts[0]; rawLng = parts[1];
+    }
+    const lat = parseFloat(rawLat);
+    const lng = parseFloat(rawLng);
     if (!g || isNaN(lat) || isNaN(lng)) return;
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
     const entry = { lat, lng, wilayah: getVal(r, 'wilayah'), daerah: getVal(r, 'daerah'), gereja: getVal(r, 'gereja') };
@@ -904,7 +920,7 @@ function buildLocationIndex(rows) {
 }
 function findLocation(row) {
   const g = normLocKey(getVal(row, 'gereja'));
-  const w = normLocKey(getVal(row, 'wilayah'));
+  const w = normWilKey(getVal(row, 'wilayah'));
   if (!g) return null;
   return (w && S.locIndex.byWil && S.locIndex.byWil[g + '|' + w]) || (S.locIndex.byName && S.locIndex.byName[g]) || null;
 }
@@ -916,7 +932,7 @@ async function loadAll() {
       fetchCSV(CHURCH_ID, CHURCH_GIDS[yr], `church-${yr}`, S._hardRefresh).then(d => { S.cData[yr] = d; }).catch(() => { S.cData[yr] = []; }),
       fetchCSV(SCHOOL_ID, SCHOOL_GIDS[yr], `school-${yr}`, S._hardRefresh).then(d => { S.sData[yr] = d; }).catch(() => { S.sData[yr] = []; }),
     ]),
-    fetchCSV(CHURCH_ID, LOCATIONS_GID, 'locations', S._hardRefresh).then(d => { S.locations = d; S.locIndex = buildLocationIndex(d); }).catch(() => { S.locations = []; S.locIndex = { byWil: {}, byName: {} }; }),
+    fetchCSV(CHURCH_ID, LOCATIONS_GID, 'locations', true).then(d => { S.locations = d; S.locIndex = buildLocationIndex(d); }).catch(() => { S.locations = []; S.locIndex = { byWil: {}, byName: {} }; }),
   ];
   await Promise.all(fetches);
   S._hardRefresh = false;
@@ -1111,10 +1127,9 @@ function renderMap(m) {
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
         </div>
         <div class="map-legend">
-          <span class="map-leg-item"><span class="map-leg-dot" style="background:#10b981"></span>Audited</span>
-          <span class="map-leg-item"><span class="map-leg-dot" style="background:#f59e0b"></span>WIP</span>
-          <span class="map-leg-item"><span class="map-leg-dot" style="background:#38bdf8"></span>Awaiting</span>
-          <span class="map-leg-item"><span class="map-leg-dot" style="background:#ef4444"></span>Pending</span>
+          ${[['Audited','Audited','#10b981'],['WIP','WIP','#f59e0b'],['Awaiting Response','Awaiting','#38bdf8'],['Pending','Pending','#ef4444']].map(([val,lbl,col]) =>
+            `<button class="map-leg-btn${S.fSt===val?' on':''}" style="--c:${col}" onclick="S.fSt=S.fSt==='${val}'?'':'${val}';renderAll()"><span class="map-leg-dot" style="background:${col};color:${col}"></span>${lbl}</button>`
+          ).join('')}
         </div>
       </div>
       <div id="sabahMap"></div>
@@ -1155,13 +1170,15 @@ function initSabahMap(pins) {
   pins.forEach(({ row, loc }) => {
     const st = getSt(row);
     const color = colorMap[st] || '#ef4444';
-    const marker = L.circleMarker([loc.lat, loc.lng], {
-      radius: 7,
-      color: '#ffffff',
-      weight: 1.5,
-      fillColor: color,
-      fillOpacity: 0.9
-    }).addTo(map);
+    const isLit = Boolean(S.fSt && S.fSt === st);
+    const icon = L.divIcon({
+      className: 'map-bulb-icon',
+      html: `<div class="map-bulb${isLit ? ' is-lit' : ''}" style="--c:${color}"><span class="map-bulb-halo"></span><span class="map-bulb-core"></span></div>`,
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+      popupAnchor: [0, -10]
+    });
+    const marker = L.marker([loc.lat, loc.lng], { icon }).addTo(map);
 
     const name = getVal(row, 'gereja') || loc.gereja || '—';
     const wil = getVal(row, 'wilayah') || loc.wilayah || '—';
