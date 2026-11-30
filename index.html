@@ -906,7 +906,7 @@ const S = {
   cData: {}, sData: {}, locations: [], locIndex: {}, schoolLocations: [], schoolLocIndex: {},
   search: '', fSt: '', fWil: '', fDaer: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
-  charts: {}, repCharts: {}, map: null, showSchoolsOnMap: true, _focusTarget: null,
+  charts: {}, repCharts: {}, map: null, showChurchesOnMap: true, showSchoolsOnMap: true, _focusTarget: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
 };
 
@@ -1305,16 +1305,19 @@ function renderMap(m) {
       });
     });
     sLatest.forEach(r => {
+      if (S.search && !['school','school pic','pic'].some(k => getVal(r, k).toLowerCase().includes(S.search.toLowerCase()))) return;
+      if (S.fSt && getSt(r) !== S.fSt) return;
       const loc = findSchoolLocation(r);
       if (loc) schoolPins.push({ row: r, loc });
     });
   }
+  const displayPins = S.showChurchesOnMap ? pins : [];
 
   m.innerHTML = `<div class="fade-in">
     <div class="page-header">
       <div class="mode-label lbl-c">🗺️ Sabah &amp; Labuan Map · ${yrLabel()}</div>
-      <h1 class="page-title">Sabah &amp; Labuan <em>Church</em> <span class="ac-blue">Map</span></h1>
-      <p class="page-sub">Showing <strong>${pins.length}</strong> of <strong>${churches.length}</strong> churches with coordinates · ${yrLabel()}${S.fWil ? ` &nbsp;·&nbsp; Filtered: <strong style="color:var(--white)">${escapeHtml(S.fWil)}</strong> <button onclick="fwil('')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit">✕ Clear</button>` : ''}</p>
+      <h1 class="page-title">Sabah &amp; Labuan <em>Locations</em> <span class="ac-blue">Map</span></h1>
+      <p class="page-sub">Showing <strong>${displayPins.length}</strong> church${displayPins.length===1?'':'es'} &amp; <strong>${schoolPins.length}</strong> school${schoolPins.length===1?'':'s'} on map · ${yrLabel()}${S.fWil ? ` &nbsp;·&nbsp; Filtered: <strong style="color:var(--white)">${escapeHtml(S.fWil)}</strong> <button onclick="fwil('')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit">✕ Clear</button>` : ''}</p>
     </div>
     <div class="map-card">
       <div class="map-toolbar">
@@ -1323,9 +1326,10 @@ function renderMap(m) {
           <select class="flt" onchange="S.fDaer=this.value;renderAll()"><option value="">All Daerah</option>${daers.map(d=>`<option value="${escapeHtml(d)}"${S.fDaer===d?' selected':''}>${escapeHtml(d)}</option>`).join('')}</select>
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
           <select class="flt" onchange="S.fAud=this.value;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select>
-          <button class="map-ctrl-btn" onclick="resetSabahMap()" title="View all of Sabah & Labuan">🗺️ Sabah &amp; Labuan</button>
-          <button class="map-ctrl-btn" onclick="flySabah()" title="Zoom to filtered pins">📍 Fit Pins</button>
+          <button class="map-ctrl-btn" onclick="resetSabahMap()" title="Focus on Sabah & Labuan">🗺️ Sabah &amp; Labuan</button>
+          <button class="map-ctrl-btn" onclick="flySabah()" title="Zoom to visible pins">📍 Fit Pins</button>
           <button class="map-ctrl-btn on" id="btnMapLayer" onclick="cycleMapLayer()" title="Switch map style">${isLightTheme() ? '🗺️ Street' : '🌙 Dark'}</button>
+          <button class="map-ctrl-btn${S.showChurchesOnMap?' on':''}" onclick="S.showChurchesOnMap=!S.showChurchesOnMap;renderAll()" title="Toggle church pins">⛪ Churches</button>
           ${SCHOOL_LOCATIONS_GID ? `<button class="map-ctrl-btn${S.showSchoolsOnMap?' on':''}" onclick="S.showSchoolsOnMap=!S.showSchoolsOnMap;renderAll()" title="Toggle school pins">🏫 Schools</button>` : ''}
         </div>
         <div class="map-legend">
@@ -1335,22 +1339,22 @@ function renderMap(m) {
         </div>
       </div>
       <div class="map-summary">
-        <span class="map-sum-item">⛪ Filtered: <strong style="color:var(--off)">${ms.t}</strong> (${ms.pct}% audited)</span>
+        ${S.showChurchesOnMap ? `<span class="map-sum-item">⛪ Filtered: <strong style="color:var(--off)">${ms.t}</strong> (${ms.pct}% audited)</span>
         <span class="map-sum-item" style="color:#10b981">✅ ${ms.a} Audited</span>
         <span class="map-sum-item" style="color:#f59e0b">🔄 ${ms.w} WIP</span>
         <span class="map-sum-item" style="color:#38bdf8">📨 ${ms.ar} Awaiting</span>
-        <span class="map-sum-item" style="color:#ef4444">⏳ ${ms.p} Pending</span>
+        <span class="map-sum-item" style="color:#ef4444">⏳ ${ms.p} Pending</span>` : `<span class="map-sum-item">⛪ Churches hidden</span>`}
         ${schoolPins.length ? `<span class="map-sum-item" style="color:var(--gold)">🏫 ${schoolPins.length} Schools</span>` : ''}
       </div>
       <div id="sabahMap"></div>
       <div class="map-note">
-        <span>📍 ${pins.length} pinned on map${missingCount ? ` &nbsp;·&nbsp; <button onclick="showMissingCoords()" style="background:none;border:none;color:var(--sky);font-family:inherit;font-size:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0">${missingCount} church${missingCount===1?'':'es'} missing coordinates</button> in Locations tab` : ' &nbsp;·&nbsp; All filtered churches mapped!'}</span>
-        <span>${S.locations.length} total rows loaded from Locations tab</span>
+        <span>📍 ${displayPins.length + schoolPins.length} pinned on map${S.showChurchesOnMap && missingCount ? ` &nbsp;·&nbsp; <button onclick="showMissingCoords()" style="background:none;border:none;color:var(--sky);font-family:inherit;font-size:inherit;font-weight:700;cursor:pointer;text-decoration:underline;padding:0">${missingCount} church${missingCount===1?'':'es'} missing coordinates</button> in Locations tab` : ''}</span>
+        <span>${S.locations.length} church &amp; ${S.schoolLocations.length} school rows loaded</span>
       </div>
     </div>
   </div>`;
 
-  setTimeout(() => initSabahMap(pins, schoolPins), 30);
+  setTimeout(() => initSabahMap(displayPins, schoolPins), 30);
 }
 
 function showMissingCoords() {
@@ -1399,9 +1403,9 @@ function initSabahMap(pins, schoolPins = []) {
     container: el,
     center: [117.1, 5.6],
     zoom: 7.2,
-    minZoom: 6.5,
+    minZoom: 4.8,
     maxZoom: 18,
-    maxBounds: [[114.6, 3.8], [119.8, 7.6]],
+    maxBounds: [[99.0, 0.5], [120.5, 8.0]],
     style: {
       version: 8,
       sources: {
@@ -1431,6 +1435,7 @@ function initSabahMap(pins, schoolPins = []) {
   const bounds = new maplibregl.LngLatBounds();
   let hasBounds = false;
   pins.forEach(({ loc }) => { bounds.extend([loc.lng, loc.lat]); hasBounds = true; });
+  schoolPins.forEach(({ loc }) => { bounds.extend([loc.lng, loc.lat]); hasBounds = true; });
   S._mapBounds = hasBounds ? bounds : null;
 
   let activeMarkers = [];
