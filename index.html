@@ -619,7 +619,16 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-bulb.is-sm .map-bulb-core{width:9px;height:9px;box-shadow:0 0 6px var(--c)}
 .map-bulb.is-sm .map-bulb-halo{inset:-1px;opacity:.25}
 .map-cluster{display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--c);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:800;border:2px solid rgba(255,255,255,.92);box-shadow:0 0 14px var(--c),0 2px 10px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
-.map-cluster:hover{transform:scale(1.12)}
+.map-cluster:hover{transform:scale(1.12);z-index:20}
+.map-cluster-tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--bg2);color:var(--off);border:1px solid var(--border2);border-radius:8px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.45);pointer-events:none;z-index:30}
+.map-cluster:hover .map-cluster-tip{display:block}
+.map-school-core{width:14px;height:14px;border-radius:4px;background:var(--c);border:2px solid #fbbf24;box-shadow:0 0 10px #fbbf24,0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;font-size:8px;cursor:pointer}
+.map-summary{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 16px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.01);font-size:11px;font-weight:700;color:var(--muted)}
+.map-sum-item{display:inline-flex;align-items:center;gap:5px}
+.map-pop-gmap{display:block;text-align:center;margin-top:8px;padding:6px 8px;border-radius:6px;background:rgba(99,102,241,.16);color:var(--primary2);font-weight:700;text-decoration:none;font-size:10px;transition:background .15s}
+.map-pop-gmap:hover{background:rgba(99,102,241,.28)}
+.tbl-loc-btn{background:none;border:none;cursor:pointer;font-size:12px;padding:0 4px 0 0;opacity:.75;transition:transform .12s,opacity .12s}
+.tbl-loc-btn:hover{opacity:1;transform:scale(1.18)}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:480px;background:radial-gradient(circle at center,#0d1630 0%,#050814 70%,#02040a 100%);z-index:1}
 #sabahMap.map-dark-tiles .maplibregl-canvas{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%)}
@@ -888,15 +897,16 @@ const SCHOOL_ID = '1JmzWY0wpXu6GXMdtXRRQjO_PpOH0oHiNRjPA5BBlrUU';
 const CHURCH_GIDS = { 2023: '0', 2024: '1678278838', 2025: '290369180', 2026: '2070450240' };
 const SCHOOL_GIDS = { 2023: '0', 2024: '308447492',  2025: '816919702', 2026: '1527293539' };
 const LOCATIONS_GID = '221915443';
+const SCHOOL_LOCATIONS_GID = '990829809';
 const YEARS = [2023, 2024, 2025, 2026];
 const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3ee','#f97316','#a3e635','#fb7185','#06b6d4','#84cc16'];
 
 const S = {
   mode: 'church', view: 'dashboard', year: 2025, selectedYears: [2025],
-  cData: {}, sData: {}, locations: [], locIndex: {},
+  cData: {}, sData: {}, locations: [], locIndex: {}, schoolLocations: [], schoolLocIndex: {},
   search: '', fSt: '', fWil: '', fDaer: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
-  charts: {}, repCharts: {}, map: null,
+  charts: {}, repCharts: {}, map: null, showSchoolsOnMap: true, _focusTarget: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
 };
 
@@ -1021,6 +1031,27 @@ function findLocation(row) {
   if (!g) return null;
   return (w && S.locIndex.byWil && S.locIndex.byWil[g + '|' + w]) || (S.locIndex.byName && S.locIndex.byName[g]) || null;
 }
+function buildSchoolLocationIndex(rows) {
+  const idx = {};
+  (rows || []).forEach(r => {
+    const s = normLocKey(getVal(r, 'school', 'gereja'));
+    let rawLat = getVal(r, 'latitude', 'lat');
+    let rawLng = getVal(r, 'longitude', 'lng', 'lon', 'long');
+    if (rawLat.includes(',') && !rawLng) { const p = rawLat.split(','); rawLat = p[0]; rawLng = p[1]; }
+    const lat = parseCoord(rawLat), lng = parseCoord(rawLng);
+    if (!s || isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+    idx[s] = { lat, lng, school: getVal(r, 'school', 'gereja') };
+  });
+  return idx;
+}
+function findSchoolLocation(row) {
+  const s = normLocKey(getVal(row, 'school'));
+  return (s && S.schoolLocIndex && S.schoolLocIndex[s]) || null;
+}
+function locateOnMap(gereja, wilayah) {
+  S._focusTarget = { gereja: normLocKey(gereja), wilayah: normWilKey(wilayah) };
+  setView('map');
+}
 
 async function loadAll() {
   document.getElementById('main').innerHTML = '<div class="center-state"><div class="spin"></div><div>Loading data from Google Sheets…</div></div>';
@@ -1030,6 +1061,7 @@ async function loadAll() {
       fetchCSV(SCHOOL_ID, SCHOOL_GIDS[yr], `school-${yr}`, S._hardRefresh).then(d => { S.sData[yr] = d; }).catch(() => { S.sData[yr] = []; }),
     ]),
     fetchCSV(CHURCH_ID, LOCATIONS_GID, 'locations', true).then(d => { S.locations = d; S.locIndex = buildLocationIndex(d); }).catch(() => { S.locations = []; S.locIndex = { byWil: {}, byName: {} }; }),
+    ...(SCHOOL_LOCATIONS_GID ? [fetchCSV(SCHOOL_ID, SCHOOL_LOCATIONS_GID, 'school-locations', true).then(d => { S.schoolLocations = d; S.schoolLocIndex = buildSchoolLocationIndex(d); }).catch(() => { S.schoolLocations = []; S.schoolLocIndex = {}; })] : []),
   ];
   await Promise.all(fetches);
   S._hardRefresh = false;
@@ -1261,12 +1293,28 @@ function renderMap(m) {
   });
   S._missingMapRows = missingRows;
   const missingCount = missingRows.length;
+  const ms = stats(churches);
+
+  const schoolPins = [];
+  if (SCHOOL_LOCATIONS_GID && S.showSchoolsOnMap) {
+    const sLatest = new Map();
+    S.selectedYears.forEach(yr => {
+      (S.sData[yr] || []).forEach(r => {
+        const k = normLocKey(getVal(r, 'school'));
+        if (k) sLatest.set(k, Object.assign({}, r, { _year: yr }));
+      });
+    });
+    sLatest.forEach(r => {
+      const loc = findSchoolLocation(r);
+      if (loc) schoolPins.push({ row: r, loc });
+    });
+  }
 
   m.innerHTML = `<div class="fade-in">
     <div class="page-header">
-      <div class="mode-label lbl-c">🗺️ Sabah Church Map · ${yrLabel()}</div>
-      <h1 class="page-title">Sabah Church <em>Locations</em> <span class="ac-blue">Map</span></h1>
-      <p class="page-sub">Showing <strong>${pins.length}</strong> of <strong>${churches.length}</strong> churches with coordinates · ${yrLabel()}${S.fWil ? ` &nbsp;·&nbsp; Filtered: <strong style="color:var(--white)">${S.fWil}</strong> <button onclick="fwil('')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit">✕ Clear</button>` : ''}</p>
+      <div class="mode-label lbl-c">🗺️ Sabah &amp; Labuan Map · ${yrLabel()}</div>
+      <h1 class="page-title">Sabah &amp; Labuan <em>Church</em> <span class="ac-blue">Map</span></h1>
+      <p class="page-sub">Showing <strong>${pins.length}</strong> of <strong>${churches.length}</strong> churches with coordinates · ${yrLabel()}${S.fWil ? ` &nbsp;·&nbsp; Filtered: <strong style="color:var(--white)">${escapeHtml(S.fWil)}</strong> <button onclick="fwil('')" style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);color:#fca5a5;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;cursor:pointer;font-family:inherit">✕ Clear</button>` : ''}</p>
     </div>
     <div class="map-card">
       <div class="map-toolbar">
@@ -1275,15 +1323,24 @@ function renderMap(m) {
           <select class="flt" onchange="S.fDaer=this.value;renderAll()"><option value="">All Daerah</option>${daers.map(d=>`<option value="${escapeHtml(d)}"${S.fDaer===d?' selected':''}>${escapeHtml(d)}</option>`).join('')}</select>
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
           <select class="flt" onchange="S.fAud=this.value;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select>
-          <button class="map-ctrl-btn" onclick="flyGlobe()" title="Zoom out to 3D Earth">🌍 Globe</button>
-          <button class="map-ctrl-btn" onclick="flySabah()" title="Focus on Sabah">📍 Sabah</button>
+          <button class="map-ctrl-btn" onclick="resetSabahMap()" title="View all of Sabah & Labuan">🗺️ Sabah &amp; Labuan</button>
+          <button class="map-ctrl-btn" onclick="flySabah()" title="Zoom to filtered pins">📍 Fit Pins</button>
           <button class="map-ctrl-btn on" id="btnMapLayer" onclick="cycleMapLayer()" title="Switch map style">${isLightTheme() ? '🗺️ Street' : '🌙 Dark'}</button>
+          ${SCHOOL_LOCATIONS_GID ? `<button class="map-ctrl-btn${S.showSchoolsOnMap?' on':''}" onclick="S.showSchoolsOnMap=!S.showSchoolsOnMap;renderAll()" title="Toggle school pins">🏫 Schools</button>` : ''}
         </div>
         <div class="map-legend">
           ${[['Audited','Audited','#10b981'],['WIP','WIP','#f59e0b'],['Awaiting Response','Awaiting','#38bdf8'],['Pending','Pending','#ef4444']].map(([val,lbl,col]) =>
             `<button class="map-leg-btn${S.fSt===val?' on':''}" style="--c:${col}" onclick="S.fSt=S.fSt==='${val}'?'':'${val}';renderAll()"><span class="map-leg-dot" style="background:${col};color:${col}"></span>${lbl}</button>`
           ).join('')}
         </div>
+      </div>
+      <div class="map-summary">
+        <span class="map-sum-item">⛪ Filtered: <strong style="color:var(--off)">${ms.t}</strong> (${ms.pct}% audited)</span>
+        <span class="map-sum-item" style="color:#10b981">✅ ${ms.a} Audited</span>
+        <span class="map-sum-item" style="color:#f59e0b">🔄 ${ms.w} WIP</span>
+        <span class="map-sum-item" style="color:#38bdf8">📨 ${ms.ar} Awaiting</span>
+        <span class="map-sum-item" style="color:#ef4444">⏳ ${ms.p} Pending</span>
+        ${schoolPins.length ? `<span class="map-sum-item" style="color:var(--gold)">🏫 ${schoolPins.length} Schools</span>` : ''}
       </div>
       <div id="sabahMap"></div>
       <div class="map-note">
@@ -1293,7 +1350,7 @@ function renderMap(m) {
     </div>
   </div>`;
 
-  setTimeout(() => initSabahMap(pins), 30);
+  setTimeout(() => initSabahMap(pins, schoolPins), 30);
 }
 
 function showMissingCoords() {
@@ -1306,15 +1363,15 @@ function showMissingCoords() {
   document.getElementById('cardDetailModal').style.display = 'flex';
 }
 
-function flyGlobe() {
-  if (S.map) S.map.flyTo({ center: [116.85, 5.45], zoom: 2.3, pitch: 15, bearing: 0, duration: 1400 });
+function resetSabahMap() {
+  if (S.map) S.map.fitBounds([[115.0, 4.05], [119.4, 7.15]], { padding: 24, duration: 900 });
 }
 function flySabah() {
   if (!S.map) return;
   if (S._mapBounds) {
-    S.map.fitBounds(S._mapBounds, { padding: 60, maxZoom: 12, pitch: 25, duration: 1400 });
+    S.map.fitBounds(S._mapBounds, { padding: 50, maxZoom: 12, duration: 900 });
   } else {
-    S.map.flyTo({ center: [116.85, 5.45], zoom: 7.8, pitch: 25, bearing: 0, duration: 1400 });
+    resetSabahMap();
   }
 }
 function cycleMapLayer() {
@@ -1331,7 +1388,7 @@ function cycleMapLayer() {
   if (S.map.getLayer('sat-layer')) S.map.setLayoutProperty('sat-layer', 'visibility', next === 'sat' ? 'visible' : 'none');
 }
 
-function initSabahMap(pins) {
+function initSabahMap(pins, schoolPins = []) {
   const el = document.getElementById('sabahMap');
   if (!el || typeof maplibregl === 'undefined') return;
   const defLayer = isLightTheme() ? 'street' : 'dark';
@@ -1340,9 +1397,11 @@ function initSabahMap(pins) {
 
   const map = new maplibregl.Map({
     container: el,
-    center: [116.85, 5.45],
-    zoom: 2.5,
-    pitch: 18,
+    center: [117.1, 5.6],
+    zoom: 7.2,
+    minZoom: 6.5,
+    maxZoom: 18,
+    maxBounds: [[114.6, 3.8], [119.8, 7.6]],
     style: {
       version: 8,
       sources: {
@@ -1367,10 +1426,6 @@ function initSabahMap(pins) {
   });
   S.map = map;
   map.addControl(new maplibregl.NavigationControl(), 'top-right');
-
-  map.on('style.load', () => {
-    try { map.setProjection({ type: 'globe' }); } catch(e) {}
-  });
 
   const colorMap = { Audited: '#10b981', WIP: '#f59e0b', 'Awaiting Response': '#38bdf8', Pending: '#ef4444' };
   const bounds = new maplibregl.LngLatBounds();
@@ -1403,13 +1458,36 @@ function initSabahMap(pins) {
         <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
+        <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
       </div>
     `);
 
-    return new maplibregl.Marker({ element: bulbEl })
+    const m = new maplibregl.Marker({ element: bulbEl })
       .setLngLat([loc.lng, loc.lat])
       .setPopup(popup)
       .addTo(map);
+    return m;
+  }
+
+  function createSchoolMarker(row, loc) {
+    const st = getSt(row);
+    const color = colorMap[st] || '#ef4444';
+    const elS = document.createElement('div');
+    elS.className = 'map-school-core';
+    elS.style.setProperty('--c', color);
+    elS.textContent = '🏫';
+    const name = getVal(row, 'school') || loc.school || '—';
+    const popup = new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setHTML(`
+      <div class="map-pop">
+        <div class="map-pop-title">🏫 ${escapeHtml(name)}</div>
+        <div class="map-pop-sub">FY${row._year} · PIC: ${escapeHtml(getVal(row, 'school pic', 'pic') || '—')}</div>
+        <div style="margin-bottom:8px">${pill(st)}</div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
+        <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
+        <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
+      </div>
+    `);
+    return new maplibregl.Marker({ element: elS }).setLngLat([loc.lng, loc.lat]).setPopup(popup).addTo(map);
   }
 
   function renderMapMarkers() {
@@ -1418,7 +1496,15 @@ function initSabahMap(pins) {
     const z = map.getZoom();
     const isSmall = z < 7;
     if (z >= 9.5) {
-      pins.forEach(({ row, loc }) => activeMarkers.push(createBulbMarker(row, loc, false)));
+      pins.forEach(({ row, loc }) => {
+        const mk = createBulbMarker(row, loc, false);
+        activeMarkers.push(mk);
+        if (S._openPopupTarget && normLocKey(getVal(row, 'gereja')) === S._openPopupTarget.gereja && (!S._openPopupTarget.wilayah || normWilKey(getVal(row, 'wilayah')) === S._openPopupTarget.wilayah)) {
+          mk.togglePopup();
+          S._openPopupTarget = null;
+        }
+      });
+      schoolPins.forEach(({ row, loc }) => activeMarkers.push(createSchoolMarker(row, loc)));
       return;
     }
     const radius = z < 5 ? 52 : z < 7.5 ? 38 : 28;
@@ -1454,8 +1540,13 @@ function initSabahMap(pins) {
       const clEl = document.createElement('div');
       clEl.className = 'map-cluster';
       clEl.style.setProperty('--c', color);
-      clEl.textContent = c.items.length;
-      clEl.title = `${c.items.length} churches — click to zoom in`;
+      const breakdown = [
+        counts['Audited'] ? `✅ ${counts['Audited']} Audited` : '',
+        counts['WIP'] ? `🔄 ${counts['WIP']} WIP` : '',
+        counts['Awaiting Response'] ? `📨 ${counts['Awaiting Response']} Awaiting` : '',
+        counts['Pending'] ? `⏳ ${counts['Pending']} Pending` : ''
+      ].filter(Boolean).join(' · ');
+      clEl.innerHTML = `${c.items.length}<span class="map-cluster-tip">${breakdown}</span>`;
       clEl.addEventListener('click', e => {
         e.stopPropagation();
         map.flyTo({ center: [avgLng, avgLat], zoom: Math.min(11.5, z + 2.4), duration: 750 });
@@ -1463,12 +1554,27 @@ function initSabahMap(pins) {
 
       activeMarkers.push(new maplibregl.Marker({ element: clEl }).setLngLat([avgLng, avgLat]).addTo(map));
     });
+    schoolPins.forEach(({ row, loc }) => activeMarkers.push(createSchoolMarker(row, loc)));
   }
 
   renderMapMarkers();
   map.on('zoomend', renderMapMarkers);
   map.on('moveend', renderMapMarkers);
-  setTimeout(() => flySabah(), 650);
+  if (S._focusTarget) {
+    const tgt = S._focusTarget;
+    S._focusTarget = null;
+    const hit = pins.find(({ row }) => normLocKey(getVal(row, 'gereja')) === tgt.gereja && (!tgt.wilayah || normWilKey(getVal(row, 'wilayah')) === tgt.wilayah));
+    if (hit) {
+      S._openPopupTarget = tgt;
+      setTimeout(() => map.flyTo({ center: [hit.loc.lng, hit.loc.lat], zoom: 13, duration: 900 }), 120);
+    } else {
+      setTimeout(() => resetSabahMap(), 150);
+    }
+  } else if ((S.fWil || S.fDaer || S.fSt || S.fAud || S.search) && hasBounds) {
+    setTimeout(() => flySabah(), 150);
+  } else {
+    setTimeout(() => resetSabahMap(), 150);
+  }
 }
 
 function renderChurch(m) {
@@ -1628,7 +1734,7 @@ function churchTbl(rows) {
   const pNums = []; const used = new Set(); for (let i = 1; i <= pages; i++) { if (pages <= 7 || i === 1 || i === pages || Math.abs(i-pg) <= 1) { pNums.push(i); used.add(i); } else if (Math.abs(i-pg) === 2 && !used.has('…')) { pNums.push('…'); used.add('…'); } }
   const cols = COLS.length;
   return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span></div>
-  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(getVal(r,'wilayah')||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${escapeHtml(getVal(r,'gereja')||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
+  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => { const gName = getVal(r,'gereja'); const wName = getVal(r,'wilayah'); const hasLoc = Boolean(findLocation(r)); return `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(wName||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${hasLoc ? `<button class="tbl-loc-btn" onclick="locateOnMap('${escQ(gName)}','${escQ(wName)}')" title="Locate on Sabah Map">📍</button>` : ''}${escapeHtml(gName||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`; }).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
   ${pages > 1 ? `<div class="pgn"><span>${(pg-1)*S.perPage+1}–${Math.min(pg*S.perPage,tot)} of ${tot}</span><div class="pbtns"><button class="pbtn" onclick="S.page=Math.max(1,S.page-1);renderAll()" ${pg===1?'disabled':''}>‹</button>${pNums.map(n => n==='…'? `<button class="pbtn" disabled>…</button>`: `<button class="pbtn${n===pg?' on':''}" onclick="S.page=${n};renderAll()">${n}</button>`).join('')}<button class="pbtn" onclick="S.page=Math.min(${pages},S.page+1);renderAll()" ${pg===pages?'disabled':''}>›</button></div></div>` : ''}</div>`;
 }
 
