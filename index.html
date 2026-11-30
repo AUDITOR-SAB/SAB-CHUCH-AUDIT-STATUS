@@ -616,6 +616,10 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-bulb-core{position:relative;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%, #ffffff 0%, var(--c) 45%, var(--c) 100%);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 10px var(--c), 0 0 22px var(--c)}
 .map-bulb.is-lit .map-bulb-halo{inset:-9px;opacity:.6;animation-duration:1.3s}
 .map-bulb.is-lit .map-bulb-core{width:15px;height:15px;box-shadow:0 0 14px var(--c), 0 0 30px var(--c), 0 0 44px var(--c)}
+.map-bulb.is-sm .map-bulb-core{width:9px;height:9px;box-shadow:0 0 6px var(--c)}
+.map-bulb.is-sm .map-bulb-halo{inset:-1px;opacity:.25}
+.map-cluster{display:flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--c);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:800;border:2px solid rgba(255,255,255,.92);box-shadow:0 0 14px var(--c),0 2px 10px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
+.map-cluster:hover{transform:scale(1.12)}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:480px;background:radial-gradient(circle at center,#0d1630 0%,#050814 70%,#02040a 100%);z-index:1}
 #sabahMap.map-dark-tiles .maplibregl-canvas{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%)}
@@ -794,6 +798,13 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
       <table class="rv-table-wrapper">
         <thead><tr><th>Audit Year</th><th>Facility Type</th><th>Total</th><th>Audited</th><th>WIP</th><th>Awaiting Response</th><th>Pending</th><th>Completion %</th></tr></thead>
         <tbody id="rvTableBody"></tbody>
+      </table>
+    </div>
+    <div class="rv-card" id="rvAuditorCard" style="display:none;padding:0;overflow:hidden;border:none">
+      <div style="padding:14px 16px 8px;font-size:12px;font-weight:800;color:#0f172a;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid #e2e8f0">Auditor Statistics</div>
+      <table class="rv-table-wrapper">
+        <thead><tr><th>Auditor</th><th>Total Assigned</th><th>Audited</th><th>WIP</th><th>Awaiting</th><th>Pending</th><th>Share of Audited</th><th>Completion %</th></tr></thead>
+        <tbody id="rvAuditorBody"></tbody>
       </table>
     </div>
     <div class="rv-card">
@@ -1364,13 +1375,16 @@ function initSabahMap(pins) {
   const colorMap = { Audited: '#10b981', WIP: '#f59e0b', 'Awaiting Response': '#38bdf8', Pending: '#ef4444' };
   const bounds = new maplibregl.LngLatBounds();
   let hasBounds = false;
+  pins.forEach(({ loc }) => { bounds.extend([loc.lng, loc.lat]); hasBounds = true; });
+  S._mapBounds = hasBounds ? bounds : null;
 
-  pins.forEach(({ row, loc }) => {
+  let activeMarkers = [];
+  function createBulbMarker(row, loc, isSmall) {
     const st = getSt(row);
     const color = colorMap[st] || '#ef4444';
     const isLit = Boolean(S.fSt && S.fSt === st);
     const bulbEl = document.createElement('div');
-    bulbEl.className = `map-bulb${isLit ? ' is-lit' : ''}`;
+    bulbEl.className = `map-bulb${isLit ? ' is-lit' : ''}${isSmall ? ' is-sm' : ''}`;
     bulbEl.style.setProperty('--c', color);
     bulbEl.innerHTML = '<span class="map-bulb-halo"></span><span class="map-bulb-core"></span>';
 
@@ -1392,16 +1406,68 @@ function initSabahMap(pins) {
       </div>
     `);
 
-    new maplibregl.Marker({ element: bulbEl })
+    return new maplibregl.Marker({ element: bulbEl })
       .setLngLat([loc.lng, loc.lat])
       .setPopup(popup)
       .addTo(map);
+  }
 
-    bounds.extend([loc.lng, loc.lat]);
-    hasBounds = true;
-  });
+  function renderMapMarkers() {
+    activeMarkers.forEach(m => m.remove());
+    activeMarkers = [];
+    const z = map.getZoom();
+    const isSmall = z < 7;
+    if (z >= 9.5) {
+      pins.forEach(({ row, loc }) => activeMarkers.push(createBulbMarker(row, loc, false)));
+      return;
+    }
+    const radius = z < 5 ? 52 : z < 7.5 ? 38 : 28;
+    const clusters = [];
+    pins.forEach(item => {
+      const pt = map.project([item.loc.lng, item.loc.lat]);
+      let found = null;
+      for (const c of clusters) {
+        const dx = c.px - pt.x, dy = c.py - pt.y;
+        if (dx * dx + dy * dy <= radius * radius) { found = c; break; }
+      }
+      if (found) found.items.push(item);
+      else clusters.push({ px: pt.x, py: pt.y, items: [item] });
+    });
 
-  S._mapBounds = hasBounds ? bounds : null;
+    clusters.forEach(c => {
+      if (c.items.length === 1) {
+        activeMarkers.push(createBulbMarker(c.items[0].row, c.items[0].loc, isSmall));
+        return;
+      }
+      const counts = {};
+      let sumLat = 0, sumLng = 0;
+      c.items.forEach(({ row, loc }) => {
+        const st = getSt(row);
+        counts[st] = (counts[st] || 0) + 1;
+        sumLat += loc.lat; sumLng += loc.lng;
+      });
+      const topSt = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+      const color = colorMap[topSt] || '#6366f1';
+      const avgLat = sumLat / c.items.length;
+      const avgLng = sumLng / c.items.length;
+
+      const clEl = document.createElement('div');
+      clEl.className = 'map-cluster';
+      clEl.style.setProperty('--c', color);
+      clEl.textContent = c.items.length;
+      clEl.title = `${c.items.length} churches — click to zoom in`;
+      clEl.addEventListener('click', e => {
+        e.stopPropagation();
+        map.flyTo({ center: [avgLng, avgLat], zoom: Math.min(11.5, z + 2.4), duration: 750 });
+      });
+
+      activeMarkers.push(new maplibregl.Marker({ element: clEl }).setLngLat([avgLng, avgLat]).addTo(map));
+    });
+  }
+
+  renderMapMarkers();
+  map.on('zoomend', renderMapMarkers);
+  map.on('moveend', renderMapMarkers);
   setTimeout(() => flySabah(), 650);
 }
 
@@ -1802,6 +1868,7 @@ function buildAndShowReport() {
   let agg = { total: 0, audited: 0, wip: 0, awaiting: 0, pending: 0 };
   let yearlyData = [];
   let tableRows = '';
+  let churchRowsForAud = [];
   let statusList = { Audited: [], WIP: [], 'Awaiting Response': [], Pending: [] };
   // Dedupe: same church (name+wilayah) or school (name) across years counts once,
   // using its record from the latest selected year. selectedYears is ascending,
@@ -1813,6 +1880,7 @@ function buildAndShowReport() {
     let yrTotal = 0, yrAudited = 0;
     if (selectedTypes.includes('church')) {
       const rows = S.cData[yr] || [];
+      churchRowsForAud.push(...rows);
       let cA = 0, cW = 0, cAr = 0, cP = 0;
       rows.forEach(r => {
         const status = getSt(r);
@@ -1873,6 +1941,20 @@ function buildAndShowReport() {
   document.getElementById('rvComp').textContent = overallPct + '%';
   document.getElementById('rvPend').textContent = agg.pending;
   document.getElementById('rvTableBody').innerHTML = tableRows || '<tr><td colspan="8">No data available for selected filters.</td></tr>';
+
+  const audCard = document.getElementById('rvAuditorCard');
+  const audStats = auditorStats(churchRowsForAud);
+  const hasNamedAud = audStats.some(a => a.n !== 'Unassigned');
+  if (audCard) {
+    audCard.style.display = hasNamedAud ? '' : 'none';
+    if (hasNamedAud) {
+      const totAudited = audStats.reduce((sum, a) => sum + a.a, 0);
+      document.getElementById('rvAuditorBody').innerHTML = audStats.map(a => {
+        const share = totAudited ? Math.round((a.a / totAudited) * 100) : 0;
+        return `<tr><td style="font-weight:700">👤 ${escapeHtml(a.n)}</td><td>${a.t}</td><td style="color:#10b981;font-weight:700">${a.a}</td><td style="color:#f59e0b">${a.w}</td><td style="color:#0284c7">${a.ar}</td><td style="color:#ef4444">${a.p}</td><td style="font-weight:700;color:#6366f1">${share}%</td><td style="font-weight:800">${a.pct}%</td></tr>`;
+      }).join('');
+    }
+  }
 
   [['Audited','Audited'],['WIP','WIP'],['Awaiting Response','Awaiting'],['Pending','Pending']].forEach(([st, id]) => {
     const items = (statusList[st] || []).sort((a, b) => a.name.localeCompare(b.name));
