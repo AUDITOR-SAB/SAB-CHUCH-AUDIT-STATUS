@@ -821,7 +821,7 @@ const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3e
 const S = {
   mode: 'church', view: 'dashboard', year: 2025, selectedYears: [2025],
   cData: {}, sData: {}, locations: [], locIndex: {},
-  search: '', fSt: '', fWil: '', fAud: '',
+  search: '', fSt: '', fWil: '', fDaer: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
   charts: {}, repCharts: {}, map: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
@@ -1030,7 +1030,7 @@ function fRM(n) { return n === null || n === undefined ? '—' : 'RM ' + n.toLoc
 function pill(s) { const m = { Audited: 'pa', WIP: 'pw', Pending: 'pp', Unknown: 'pp', 'Awaiting Response': 'paw' }; return `<span class="pill ${m[s] || 'pp'}">${s === 'WIP' ? 'Work in Progress' : s === 'Unknown' ? 'Unknown' : s}</span>`; }
 function rcBadge(v) { if (!v) return `<span class="rc rc-na">—</span>`; return `<span class="rc ${/collect/i.test(v)?'rc-col':/pending/i.test(v)?'rc-pend':'rc-na'}">${v}</span>`; }
 function bank(b) { return `<span class="bb ${/active/i.test(b)?'ba':/dormant/i.test(b)?'bd':'bn'}">${b}</span>`; }
-function uniq(rows, key) { return [...new Set(rows.map(r => getVal(r, key)).filter(Boolean))].sort(); }
+function uniq(rows, key) { return [...new Set(rows.map(r => getVal(r, key)).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })); }
 
 function stats(rows) {
   const t = rows.length, a = rows.filter(r => getSt(r) === 'Audited').length, w = rows.filter(r => getSt(r) === 'WIP').length, p = rows.filter(r => getSt(r) === 'Pending').length, ar = rows.filter(r => getSt(r) === 'Awaiting Response').length, u = rows.filter(r => getSt(r) === 'Unknown').length;
@@ -1141,6 +1141,7 @@ function renderMap(m) {
     (S.cData[yr] || []).forEach(r => rows.push(Object.assign({}, r, { _year: yr })));
   });
   const wils = uniq(rows, 'wilayah');
+  const daers = uniq(S.fWil ? rows.filter(r => getVal(r, 'wilayah') === S.fWil) : rows, 'daerah');
   const auds = uniq(rows, 'audited by');
   // Dedupe by church+wilayah so latest selected year wins when multiple years are active
   const latestMap = new Map();
@@ -1157,6 +1158,7 @@ function renderMap(m) {
     churches = churches.filter(r => ['wilayah','daerah','gereja','type','audited by'].some(k => getVal(r, k).toLowerCase().includes(q)));
   }
   if (S.fWil) churches = churches.filter(r => getVal(r, 'wilayah') === S.fWil);
+  if (S.fDaer) churches = churches.filter(r => getVal(r, 'daerah') === S.fDaer);
   if (S.fSt) churches = churches.filter(r => getSt(r) === S.fSt);
   if (S.fAud) churches = churches.filter(r => S.fAud === '__none__' ? !getAuditor(r) : getAuditor(r) === S.fAud);
 
@@ -1179,7 +1181,8 @@ function renderMap(m) {
     <div class="map-card">
       <div class="map-toolbar">
         <div class="map-filters">
-          <select class="flt" onchange="S.fWil=this.value;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select>
+          <select class="flt" onchange="S.fWil=this.value;S.fDaer='';renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${escapeHtml(w)}"${S.fWil===w?' selected':''}>${escapeHtml(w)}</option>`).join('')}</select>
+          <select class="flt" onchange="S.fDaer=this.value;renderAll()"><option value="">All Daerah</option>${daers.map(d=>`<option value="${escapeHtml(d)}"${S.fDaer===d?' selected':''}>${escapeHtml(d)}</option>`).join('')}</select>
           <select class="flt" onchange="S.fSt=this.value;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select>
           <select class="flt" onchange="S.fAud=this.value;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select>
           <button class="map-ctrl-btn" onclick="flyGlobe()" title="Zoom out to 3D Earth">🌍 Globe</button>
@@ -1461,6 +1464,7 @@ function auditorSection(rows) {
 function churchTbl(rows) {
   const multi = S.selectedYears.length > 1;
   const wils = uniq(rows, 'wilayah');
+  const daers = uniq(S.fWil ? rows.filter(r => getVal(r, 'wilayah') === S.fWil) : rows, 'daerah');
   const auds = uniq(rows, 'audited by');
   const COLS = multi ? ['Year','Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Audited By','Status']
                     : ['Wilayah','Daerah','Gereja','Type','Bank Record','Fund Balance','Tithes','Offerings','Report Collection','Audited By','Status'];
@@ -1492,7 +1496,7 @@ function animB() { document.querySelectorAll('.bfill,.wfill,.kpi-bar-fill').forE
 function aniPct(id, target) { const el = document.getElementById(id); if (!el) return; let c = 0; const step = () => { if (c < target) { c++; el.textContent = c + '%'; requestAnimationFrame(step); } else el.textContent = target + '%'; }; step(); }
 
 function setMode(m) {
-  S.mode = m; S.search = ''; S.fSt = ''; S.fWil = ''; S.fAud = ''; S.page = 1;
+  S.mode = m; S.search = ''; S.fSt = ''; S.fWil = ''; S.fDaer = ''; S.fAud = ''; S.page = 1;
   if (m !== 'church' && S.view === 'map') S.view = 'dashboard';
   ['btnC', 'btnS'].forEach(id => {
     const el = document.getElementById(id);
@@ -1520,11 +1524,11 @@ function toggleYear(y) {
     S.selectedYears.sort();
   }
   S.year = S.selectedYears[S.selectedYears.length - 1];
-  S.page = 1; S.search = ''; S.fSt = ''; S.fWil = ''; S.fAud = '';
+  S.page = 1; S.search = ''; S.fSt = ''; S.fWil = ''; S.fDaer = ''; S.fAud = '';
   renderAll();
 }
 function srt(col) { if (S.sc === col) S.sd *= -1; else { S.sc = col; S.sd = 1; } renderAll(); }
-function fwil(w) { S.fWil = S.fWil === w ? '' : w; S.page = 1; renderAll(); if (w) { setTimeout(() => { const t = document.querySelector('.bar-list'); if (t) t.closest('.card')?.scrollIntoView({ behavior:'smooth', block:'start' }); }, 120); } }
+function fwil(w) { S.fWil = S.fWil === w ? '' : w; S.fDaer = ''; S.page = 1; renderAll(); if (w) { setTimeout(() => { const t = document.querySelector('.bar-list'); if (t) t.closest('.card')?.scrollIntoView({ behavior:'smooth', block:'start' }); }, 120); } }
 function escQ(s) { return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); }
 
 /* Card Detail Popup */
