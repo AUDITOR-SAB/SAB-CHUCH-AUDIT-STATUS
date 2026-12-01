@@ -629,6 +629,23 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .map-pop-gmap:hover{background:rgba(99,102,241,.28)}
 .tbl-loc-btn{background:none;border:none;cursor:pointer;font-size:12px;padding:0 4px 0 0;opacity:.75;transition:transform .12s,opacity .12s}
 .tbl-loc-btn:hover{opacity:1;transform:scale(1.18)}
+.tbl-edit-btn{background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);color:var(--primary2);border-radius:6px;padding:3px 7px;font-size:10px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .12s}
+.tbl-edit-btn:hover{background:var(--primary);color:#fff}
+.add-rec-btn{padding:6px 12px;border-radius:var(--r2);border:none;background:var(--primary);color:#fff;font-family:inherit;font-size:11px;font-weight:800;cursor:pointer;transition:all .15s;box-shadow:0 2px 10px var(--primary-glow)}
+.add-rec-btn:hover{background:var(--primary2)}
+#editModal{display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.edit-wrap{background:var(--bg2);border:1px solid var(--border2);border-radius:14px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 12px 48px rgba(0,0,0,.55)}
+.edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.edit-field{display:flex;flex-direction:column;gap:4px}
+.edit-field.full{grid-column:1/-1}
+.edit-field label{font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase;letter-spacing:.6px}
+.edit-field input,.edit-field select{padding:8px 10px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.04);color:var(--off);font-family:inherit;font-size:12px;font-weight:600;outline:none}
+.edit-field select option{background:var(--bg2);color:var(--off)}
+.edit-field input:focus,.edit-field select:focus{border-color:var(--primary)}
+body.light .edit-wrap{background:#fff;color:#0f172a}
+body.light .edit-field input,body.light .edit-field select{background:rgba(15,23,42,.04);color:#0f172a}
+body.light .edit-field select option{background:#fff;color:#0f172a}
+@media(max-width:520px){.edit-grid{grid-template-columns:1fr}}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:480px;background:radial-gradient(circle at center,#0d1630 0%,#050814 70%,#02040a 100%);z-index:1}
 #sabahMap.map-dark-tiles .maplibregl-canvas{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%)}
@@ -674,14 +691,15 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   <div id="loader-dots"><span></span><span></span><span></span></div>
 </div>
 
-<!-- Password gate -->
+<!-- Login gate -->
 <div class="pw-overlay" id="pwGate">
   <div class="pw-box">
     <div class="pw-logo">SDA</div>
     <div class="pw-title">SAB Mission Audit</div>
-    <div class="pw-sub">Enter password to access dashboard</div>
-    <input type="password" class="pw-input" id="pwInput" placeholder="•••" maxlength="10" autocomplete="off">
-    <button class="pw-btn" id="pwBtn" onclick="checkPw()">Unlock</button>
+    <div class="pw-sub">Sign in with your Auditor ID</div>
+    <input type="text" class="pw-input" id="loginId" placeholder="Login ID (e.g. keith)" autocomplete="username" style="margin-bottom:8px;letter-spacing:0;text-align:center">
+    <input type="password" class="pw-input" id="pwInput" placeholder="Password" autocomplete="current-password">
+    <button class="pw-btn" id="pwBtn" onclick="doLogin()">Sign In</button>
     <div class="pw-err" id="pwErr"></div>
   </div>
 </div>
@@ -740,6 +758,7 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
       <input type="text" id="tbarSearch" placeholder="Search churches, schools, wilayah…" value="" oninput="S.search=this.value;S.page=1;renderAll()" autocomplete="off">
       <button class="srch-clr" onclick="document.getElementById('tbarSearch').value='';S.search='';S.page=1;renderAll()">✕</button>
     </div>
+    <button class="topbar-btn" id="userBadge" onclick="doLogout()" title="Click to sign out" style="display:none;flex-shrink:0"></button>
     <button class="topbar-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" style="flex-shrink:0;padding:6px 10px">☀️</button>
   </div>
 
@@ -863,6 +882,24 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   </div>
 </div>
 
+<div id="editModal">
+  <div class="edit-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3 id="editTitle" style="font-size:16px;font-weight:800;color:var(--off)">Edit Record</h3>
+        <div id="editSub" style="font-size:11px;color:var(--muted);font-weight:600;margin-top:2px"></div>
+      </div>
+      <button class="cd-close" onclick="closeEditModal()">✕</button>
+    </div>
+    <div id="editFormBody" class="edit-grid"></div>
+    <div id="editErr" style="font-size:11px;color:var(--red);font-weight:700;margin-top:10px;min-height:16px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="closeEditModal()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--off);font-weight:700;cursor:pointer;font-family:inherit;font-size:11px">Cancel</button>
+      <button id="editSaveBtn" onclick="saveEditRecord()" class="add-rec-btn" style="padding:8px 18px">💾 Save to Google Sheet</button>
+    </div>
+  </div>
+</div>
+
 <div id="chatWidget">
   <button id="chatFloatingBtn" onclick="toggleChat()" title="Ask about audit data">🤖</button>
   <div id="chatPanel">
@@ -898,6 +935,7 @@ const CHURCH_GIDS = { 2023: '0', 2024: '1678278838', 2025: '290369180', 2026: '2
 const SCHOOL_GIDS = { 2023: '0', 2024: '308447492',  2025: '816919702', 2026: '1527293539' };
 const LOCATIONS_GID = '221915443';
 const SCHOOL_LOCATIONS_GID = '990829809';
+const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCupqZraEbcFJmxsazh8p_d6m_S6433s6A9N1lCcEE61zQ86cC3I3UWgW7q76RTFiBWg/exec';
 const YEARS = [2023, 2024, 2025, 2026];
 const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3ee','#f97316','#a3e635','#fb7185','#06b6d4','#84cc16'];
 
@@ -907,6 +945,7 @@ const S = {
   search: '', fSt: '', fWil: '', fDaer: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
   charts: {}, repCharts: {}, map: null, showChurchesOnMap: true, showSchoolsOnMap: true, _focusTarget: null,
+  user: null, _editCtx: null,
   wilMap: {}, debugLog: {}, _hardRefresh: false,
 };
 
@@ -1464,6 +1503,7 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
+        <button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('church',${row._year||S.year},'${escQ(name)}','${escQ(wil)}')">✏️ Edit Record</button>
       </div>
     `);
 
@@ -1490,6 +1530,7 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
+        <button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('school',${row._year||S.year},'${escQ(name)}','')">✏️ Edit Record</button>
       </div>
     `);
     return new maplibregl.Marker({ element: elS }).setLngLat([loc.lng, loc.lat]).setPopup(popup).addTo(map);
@@ -1656,8 +1697,9 @@ function renderSchool(m) {
         <option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option>
       </select>
       <span style="font-size:11px;color:var(--muted);font-weight:600">${filt.length} school${filt.length!==1?'s':''}</span>
+      <button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('school',S.year,'','')">+ Add School</button>
     </div>
-    <div class="sgrid">${filt.length? filt.map(r => `<div class="scard"><div class="stop"><div><div class="sname">${getVal(r,'school') || 'Unknown'}${multi ? ` <span style="color:var(--cyan);font-size:10px;font-weight:700">${r._year}</span>` : ''}</div><div class="spic">👤 ${getVal(r,'school pic','pic','headmaster') || '—'}</div></div>${pill(getSt(r))}</div><div class="sdiv"></div><div class="srow"><span class="slbl">Bank Record</span>${bank(getBank(r))}</div><div class="srow"><span class="slbl">Closing Fund</span><span style="font-weight:800;color:var(--gold)">${fRM(getFund(r))}</span></div></div>`).join(''): '<div style="color:var(--muted);font-size:13px;font-weight:600;padding:20px;grid-column:1/-1">No schools found</div>'}</div>
+    <div class="sgrid">${filt.length? filt.map(r => { const sName = getVal(r,'school') || 'Unknown'; return `<div class="scard"><div class="stop"><div><div class="sname">${escapeHtml(sName)}${multi ? ` <span style="color:var(--cyan);font-size:10px;font-weight:700">${r._year}</span>` : ''}</div><div class="spic">👤 ${escapeHtml(getVal(r,'school pic','pic','headmaster') || '—')}</div></div><div style="display:flex;align-items:center;gap:6px">${pill(getSt(r))}<button class="tbl-edit-btn" onclick="openEditModal('school',${r._year||S.year},'${escQ(sName)}','')" title="Edit">✏️</button></div></div><div class="sdiv"></div><div class="srow"><span class="slbl">Bank Record</span>${bank(getBank(r))}</div><div class="srow"><span class="slbl">Closing Fund</span><span style="font-weight:800;color:var(--gold)">${fRM(getFund(r))}</span></div></div>`; }).join(''): '<div style="color:var(--muted);font-size:13px;font-weight:600;padding:20px;grid-column:1/-1">No schools found</div>'}</div>
   </div>`;
   setTimeout(() => { animB(); aniPct('dPct', s.pct); bDonut(s); bTrend(tr); bFund(rows); bSchool(rows); }, 60);
 }
@@ -1738,8 +1780,8 @@ function churchTbl(rows) {
   const tot = filt.length; const pages = Math.max(1, Math.ceil(tot / S.perPage)); const pg = Math.min(S.page, pages); const slice = filt.slice((pg-1)*S.perPage, pg*S.perPage); const sa = i => S.sc === i ? (S.sd === 1 ? ' ↑' : ' ↓') : '';
   const pNums = []; const used = new Set(); for (let i = 1; i <= pages; i++) { if (pages <= 7 || i === 1 || i === pages || Math.abs(i-pg) <= 1) { pNums.push(i); used.add(i); } else if (Math.abs(i-pg) === 2 && !used.has('…')) { pNums.push('…'); used.add('…'); } }
   const cols = COLS.length;
-  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span></div>
-  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => { const gName = getVal(r,'gereja'); const wName = getVal(r,'wilayah'); const hasLoc = Boolean(findLocation(r)); return `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(wName||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${hasLoc ? `<button class="tbl-loc-btn" onclick="locateOnMap('${escQ(gName)}','${escQ(wName)}')" title="Locate on Sabah Map">📍</button>` : ''}${escapeHtml(gName||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`; }).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
+  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span><button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('church',S.year,'','')">+ Add Church</button></div>
+  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}<th>Edit</th></tr></thead><tbody>${slice.length? slice.map(r => { const gName = getVal(r,'gereja'); const wName = getVal(r,'wilayah'); const hasLoc = Boolean(findLocation(r)); return `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(wName||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${hasLoc ? `<button class="tbl-loc-btn" onclick="locateOnMap('${escQ(gName)}','${escQ(wName)}')" title="Locate on Sabah Map">📍</button>` : ''}${escapeHtml(gName||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td><td><button class="tbl-edit-btn" onclick="openEditModal('church',${r._year||S.year},'${escQ(gName)}','${escQ(wName)}')" title="Edit record">✏️</button></td></tr>`; }).join(''): `<tr><td colspan="${cols+1}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
   ${pages > 1 ? `<div class="pgn"><span>${(pg-1)*S.perPage+1}–${Math.min(pg*S.perPage,tot)} of ${tot}</span><div class="pbtns"><button class="pbtn" onclick="S.page=Math.max(1,S.page-1);renderAll()" ${pg===1?'disabled':''}>‹</button>${pNums.map(n => n==='…'? `<button class="pbtn" disabled>…</button>`: `<button class="pbtn${n===pg?' on':''}" onclick="S.page=${n};renderAll()">${n}</button>`).join('')}<button class="pbtn" onclick="S.page=Math.min(${pages},S.page+1);renderAll()" ${pg===pages?'disabled':''}>›</button></div></div>` : ''}</div>`;
 }
 
@@ -2649,44 +2691,198 @@ function processQuery(q) {
   return 'Maaf, saya tidak faham soalan itu. Cuba tanya tentang kiraan, baki dana, kadar siap, pecahan wilayah, perbandingan, tren, atau kualiti data. Taip "bantuan" untuk contoh. <em>(I also understand English!)</em>';
 }
 
-// Client-side gate uses SHA-256 so the literal password is not readable in source.
-// Note: static sites without a backend cannot enforce true server-side auth.
-const PW_SHA256 = 'eaf89db7108470dc3f6b23ea90618264b3e8f8b6145371667c4055e9c5ce9f52';
-async function sha256Hex(str) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
-}
-async function checkPw() {
-  const input = document.getElementById('pwInput');
-  const err = document.getElementById('pwErr');
-  const val = input.value.trim();
-  if (!val) { err.textContent = 'Please enter a password.'; return; }
-  let ok = false;
-  if (window.crypto && window.crypto.subtle) {
-    ok = (await sha256Hex(val)) === PW_SHA256;
+function openEditModal(type, yr, matchName, matchWil) {
+  const isAdd = !matchName;
+  const rows = type === 'church' ? (S.cData[yr] || []) : (S.sData[yr] || []);
+  let row = null;
+  if (!isAdd) {
+    row = rows.find(r => {
+      const n = getVal(r, type === 'church' ? 'gereja' : 'school').toLowerCase();
+      if (n !== matchName.toLowerCase()) return false;
+      if (type === 'church' && matchWil) {
+        return normWilKey(getVal(r, 'wilayah')) === normWilKey(matchWil);
+      }
+      return true;
+    });
+  }
+  S._editCtx = { action: isAdd ? 'add' : 'update', type, year: yr, matchName, matchWil };
+  document.getElementById('editTitle').textContent = `${isAdd ? '➕ Add' : '✏️ Edit'} ${type === 'church' ? 'Church' : 'School'} Record`;
+  document.getElementById('editSub').textContent = isAdd ? `Adding new ${type} to FY${yr}` : `${matchName} · FY${yr}`;
+  document.getElementById('editErr').textContent = '';
+
+  const stVal = row ? getSt(row) : 'Pending';
+  const audVal = row ? getAuditor(row) : (S.user ? S.user.name : '');
+  const yrOpts = YEARS.map(y => `<option value="${y}"${y === yr ? ' selected' : ''}>${y}</option>`).join('');
+  const stOpts = ['Audited', 'Work In Progress', 'Awaiting Response', 'Pending']
+    .map(s => `<option value="${s}"${(s === 'Work In Progress' ? 'WIP' : s) === stVal || s === stVal ? ' selected' : ''}>${s}</option>`).join('');
+  const bankVal = row ? getVal(row, 'bank record', 'bank') : '';
+  const rcVal = row ? getVal(row, 'report collection', 'collection') : '';
+
+  const body = document.getElementById('editFormBody');
+  if (type === 'church') {
+    body.innerHTML = `
+      <div class="edit-field"><label>Audit Year</label><select id="efYear" ${isAdd ? '' : 'disabled'}>${yrOpts}</select></div>
+      <div class="edit-field"><label>Wilayah</label><input id="efWil" value="${escapeHtml(row ? getVal(row,'wilayah') : '')}" placeholder="e.g. Wilayah 1"></div>
+      <div class="edit-field"><label>Daerah</label><input id="efDaer" value="${escapeHtml(row ? getVal(row,'daerah') : '')}" placeholder="e.g. Gaur"></div>
+      <div class="edit-field"><label>Gereja (Church Name)</label><input id="efName" value="${escapeHtml(row ? getVal(row,'gereja') : '')}" placeholder="Church name"></div>
+      <div class="edit-field"><label>Type</label><input id="efType" value="${escapeHtml(row ? getVal(row,'type') : 'CH')}" placeholder="CH / CO"></div>
+      <div class="edit-field"><label>Bank Record</label><input id="efBank" value="${escapeHtml(bankVal)}" placeholder="Active Account / Dormant / No Data"></div>
+      <div class="edit-field"><label>Closing Fund Bal (RM)</label><input id="efFund" value="${escapeHtml(row ? getVal(row,'closing fund bal','fund','balance') : '')}" placeholder="0.00"></div>
+      <div class="edit-field"><label>Tithes (RM)</label><input id="efTithes" value="${escapeHtml(row ? getVal(row,'tithes','tithe') : '')}" placeholder="0.00"></div>
+      <div class="edit-field"><label>Offerings (RM)</label><input id="efOfferings" value="${escapeHtml(row ? getVal(row,'offerings','offering') : '')}" placeholder="0.00"></div>
+      <div class="edit-field"><label>Status</label><select id="efStatus">${stOpts}</select></div>
+      <div class="edit-field"><label>Report Collection</label><input id="efRC" value="${escapeHtml(rcVal)}" placeholder="Collected / Pending / NA"></div>
+      <div class="edit-field"><label>Audited By</label><input id="efAud" value="${escapeHtml(audVal)}" placeholder="Keith / Charlie"></div>`;
   } else {
-    // Fallback for file:// origins where WebCrypto subtle is unavailable
-    let h = 2166136261;
-    for (let i = 0; i < val.length; i++) { h ^= val.charCodeAt(i); h = Math.imul(h, 16777619); }
-    ok = (h >>> 0) === 2344304364;
+    body.innerHTML = `
+      <div class="edit-field"><label>Audit Year</label><select id="efYear" ${isAdd ? '' : 'disabled'}>${yrOpts}</select></div>
+      <div class="edit-field"><label>School Name</label><input id="efName" value="${escapeHtml(row ? getVal(row,'school') : '')}" placeholder="School name"></div>
+      <div class="edit-field"><label>School PIC</label><input id="efPic" value="${escapeHtml(row ? getVal(row,'school pic','pic','headmaster') : '')}" placeholder="PIC / Headmaster"></div>
+      <div class="edit-field"><label>Bank Record</label><input id="efBank" value="${escapeHtml(bankVal)}" placeholder="Active Account / No Data"></div>
+      <div class="edit-field"><label>Closing Fund Bal (RM)</label><input id="efFund" value="${escapeHtml(row ? getVal(row,'closing fund bal','fund','balance') : '')}" placeholder="0.00"></div>
+      <div class="edit-field"><label>Status</label><select id="efStatus">${stOpts}</select></div>
+      <div class="edit-field"><label>Report Collection</label><input id="efRC" value="${escapeHtml(rcVal)}" placeholder="Collected / Pending / NA"></div>
+      <div class="edit-field"><label>Audited By</label><input id="efAud" value="${escapeHtml(audVal)}" placeholder="Keith / Charlie"></div>`;
   }
-  if (!ok) {
-    err.textContent = 'Incorrect password.';
-    input.value = '';
-    input.focus();
-    return;
+  document.getElementById('editModal').style.display = 'flex';
+}
+function closeEditModal() { document.getElementById('editModal').style.display = 'none'; }
+async function saveEditRecord() {
+  const errEl = document.getElementById('editErr');
+  const btn = document.getElementById('editSaveBtn');
+  if (!APPS_SCRIPT_URL) { errEl.textContent = 'Apps Script URL is not configured yet.'; return; }
+  if (!S.user || !S.user.token) { errEl.textContent = 'Please sign in first.'; return; }
+  const ctx = S._editCtx;
+  if (!ctx) return;
+
+  const year = parseInt(document.getElementById('efYear').value) || ctx.year;
+  const name = document.getElementById('efName').value.trim();
+  if (!name) { errEl.textContent = 'Name is required.'; return; }
+
+  const fields = ctx.type === 'church' ? {
+    wilayah: document.getElementById('efWil').value.trim(),
+    daerah: document.getElementById('efDaer').value.trim(),
+    gereja: name,
+    type: document.getElementById('efType').value.trim(),
+    bank: document.getElementById('efBank').value.trim(),
+    fund: document.getElementById('efFund').value.trim(),
+    tithes: document.getElementById('efTithes').value.trim(),
+    offerings: document.getElementById('efOfferings').value.trim(),
+    status: document.getElementById('efStatus').value,
+    collection: document.getElementById('efRC').value.trim(),
+    auditor: document.getElementById('efAud').value.trim(),
+  } : {
+    school: name,
+    pic: document.getElementById('efPic').value.trim(),
+    bank: document.getElementById('efBank').value.trim(),
+    fund: document.getElementById('efFund').value.trim(),
+    status: document.getElementById('efStatus').value,
+    collection: document.getElementById('efRC').value.trim(),
+    auditor: document.getElementById('efAud').value.trim(),
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Saving…';
+  errEl.textContent = '';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: ctx.action,
+        userId: S.user.userId,
+        token: S.user.token,
+        type: ctx.type,
+        year,
+        matchName: ctx.matchName,
+        matchWil: ctx.matchWil,
+        fields
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Save failed');
+    closeEditModal();
+    await doRefresh();
+  } catch (e) {
+    errEl.textContent = e.message || 'Failed to save';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 Save to Google Sheet';
   }
-  localStorage.setItem('sab_auth', '1');
-  document.getElementById('pwGate').classList.add('pw-hid');
-  document.getElementById('pwInput').value = '';
-  renderYrs();
-  loadAll();
+}
+
+function updateUserBadge() {
+  const b = document.getElementById('userBadge');
+  if (!b) return;
+  if (S.user && S.user.name) {
+    b.style.display = 'flex';
+    b.textContent = `👤 ${S.user.name} · Logout`;
+  } else {
+    b.style.display = 'none';
+  }
+}
+function doLogout() {
+  if (!confirm('Sign out of SAB Mission Audit?')) return;
+  S.user = null;
+  localStorage.removeItem('sab_user');
+  localStorage.removeItem('sab_name');
+  localStorage.removeItem('sab_token');
+  updateUserBadge();
+  document.getElementById('pwGate').classList.remove('pw-hid');
+  document.getElementById('pwGate').style.display = '';
+}
+async function doLogin() {
+  const idEl = document.getElementById('loginId');
+  const pwEl = document.getElementById('pwInput');
+  const err = document.getElementById('pwErr');
+  const btn = document.getElementById('pwBtn');
+  const userId = idEl.value.trim().toLowerCase();
+  const password = pwEl.value.trim();
+  if (!userId || !password) { err.textContent = 'Enter both Login ID and password.'; return; }
+  if (!APPS_SCRIPT_URL) { err.textContent = 'Apps Script URL is not configured yet.'; return; }
+
+  btn.disabled = true;
+  btn.textContent = 'Signing in…';
+  err.textContent = '';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'login', userId, password })
+    });
+    const data = await res.json();
+    if (!data.ok) {
+      err.textContent = data.error || 'Invalid Login ID or password.';
+      pwEl.value = '';
+      pwEl.focus();
+      return;
+    }
+    S.user = { userId: data.userId, name: data.name, token: data.token };
+    localStorage.setItem('sab_user', data.userId);
+    localStorage.setItem('sab_name', data.name);
+    localStorage.setItem('sab_token', data.token);
+    updateUserBadge();
+    document.getElementById('pwGate').classList.add('pw-hid');
+    pwEl.value = '';
+    renderYrs();
+    loadAll();
+  } catch (e) {
+    err.textContent = 'Connection error. Please try again.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Sign In';
+  }
 }
 document.getElementById('pwInput').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') checkPw();
+  if (e.key === 'Enter') doLogin();
 });
-const AUTH_KEY = localStorage.getItem('sab_auth');
-if (AUTH_KEY === '1') {
+document.getElementById('loginId').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') document.getElementById('pwInput').focus();
+});
+const SAVED_UID = localStorage.getItem('sab_user');
+const SAVED_NAME = localStorage.getItem('sab_name');
+const SAVED_TOK = localStorage.getItem('sab_token');
+if (SAVED_UID && SAVED_NAME && SAVED_TOK) {
+  S.user = { userId: SAVED_UID, name: SAVED_NAME, token: SAVED_TOK };
+  updateUserBadge();
   document.getElementById('pwGate').classList.add('pw-hid');
   renderYrs();
   loadAll();
