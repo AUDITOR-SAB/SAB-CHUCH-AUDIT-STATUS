@@ -696,8 +696,12 @@ body.light .edit-field select option{background:#fff;color:#0f172a}
   <div class="pw-box">
     <div class="pw-logo">SDA</div>
     <div class="pw-title">SAB Mission Audit</div>
-    <div class="pw-sub">Sign in with your Auditor ID</div>
-    <input type="text" class="pw-input" id="loginId" placeholder="Login ID (e.g. keith)" autocomplete="username" style="margin-bottom:8px;letter-spacing:0;text-align:center">
+    <div class="pw-sub">Select user to access dashboard</div>
+    <select class="pw-input" id="loginId" style="margin-bottom:8px;letter-spacing:0;text-align:center;cursor:pointer">
+      <option value="keith">👤 Keith (Auditor)</option>
+      <option value="charlie">👤 Charlie (Auditor)</option>
+      <option value="guest">👁️ Guest (View Only)</option>
+    </select>
     <input type="password" class="pw-input" id="pwInput" placeholder="Password" autocomplete="current-password">
     <button class="pw-btn" id="pwBtn" onclick="doLogin()">Sign In</button>
     <div class="pw-err" id="pwErr"></div>
@@ -758,7 +762,7 @@ body.light .edit-field select option{background:#fff;color:#0f172a}
       <input type="text" id="tbarSearch" placeholder="Search churches, schools, wilayah…" value="" oninput="S.search=this.value;S.page=1;renderAll()" autocomplete="off">
       <button class="srch-clr" onclick="document.getElementById('tbarSearch').value='';S.search='';S.page=1;renderAll()">✕</button>
     </div>
-    <button class="topbar-btn" id="userBadge" onclick="doLogout()" title="Click to sign out" style="display:none;flex-shrink:0"></button>
+    <button class="topbar-btn" id="userBadge" onclick="openAccountModal()" title="Account & Password" style="display:none;flex-shrink:0"></button>
     <button class="topbar-btn" id="themeBtn" onclick="toggleTheme()" title="Toggle Light / Dark Mode" style="flex-shrink:0;padding:6px 10px">☀️</button>
   </div>
 
@@ -896,6 +900,31 @@ body.light .edit-field select option{background:#fff;color:#0f172a}
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
       <button onclick="closeEditModal()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--off);font-weight:700;cursor:pointer;font-family:inherit;font-size:11px">Cancel</button>
       <button id="editSaveBtn" onclick="saveEditRecord()" class="add-rec-btn" style="padding:8px 18px">💾 Save to Google Sheet</button>
+    </div>
+  </div>
+</div>
+
+<div id="accountModal" style="display:none;position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px">
+  <div class="edit-wrap" style="max-width:400px">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3 style="font-size:16px;font-weight:800;color:var(--off)">👤 Account Settings</h3>
+        <div id="accSub" style="font-size:11px;color:var(--muted);font-weight:600;margin-top:2px"></div>
+      </div>
+      <button class="cd-close" onclick="closeAccountModal()">✕</button>
+    </div>
+    <div class="edit-grid" style="grid-template-columns:1fr;margin-top:14px">
+      <div class="edit-field"><label>Current Password</label><input type="password" id="accCurPw" placeholder="Enter current password" autocomplete="current-password"></div>
+      <div class="edit-field"><label>New Password</label><input type="password" id="accNewPw" placeholder="Min 3 characters" autocomplete="new-password"></div>
+      <div class="edit-field"><label>Confirm New Password</label><input type="password" id="accConfPw" placeholder="Re-enter new password" autocomplete="new-password"></div>
+    </div>
+    <div id="accMsg" style="font-size:11px;font-weight:700;margin-top:10px;min-height:16px"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px">
+      <button onclick="doLogout()" style="padding:8px 12px;border-radius:8px;border:1px solid rgba(239,68,68,.35);background:rgba(239,68,68,.1);color:#fca5a5;font-weight:700;cursor:pointer;font-family:inherit;font-size:11px">Sign Out</button>
+      <div style="display:flex;gap:8px">
+        <button onclick="closeAccountModal()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--off);font-weight:700;cursor:pointer;font-family:inherit;font-size:11px">Close</button>
+        <button id="accSaveBtn" onclick="changePassword()" class="add-rec-btn" style="padding:8px 14px">🔑 Update Password</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1503,7 +1532,7 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
-        <button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('church',${row._year||S.year},'${escQ(name)}','${escQ(wil)}')">✏️ Edit Record</button>
+        ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('church',${row._year||S.year},'${escQ(name)}','${escQ(wil)}')">✏️ Edit Record</button>` : ''}
       </div>
     `);
 
@@ -1530,7 +1559,7 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
-        <button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('school',${row._year||S.year},'${escQ(name)}','')">✏️ Edit Record</button>
+        ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('school',${row._year||S.year},'${escQ(name)}','')">✏️ Edit Record</button>` : ''}
       </div>
     `);
     return new maplibregl.Marker({ element: elS }).setLngLat([loc.lng, loc.lat]).setPopup(popup).addTo(map);
@@ -1697,9 +1726,9 @@ function renderSchool(m) {
         <option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>Work in Progress</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting Response</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option>
       </select>
       <span style="font-size:11px;color:var(--muted);font-weight:600">${filt.length} school${filt.length!==1?'s':''}</span>
-      <button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('school',S.year,'','')">+ Add School</button>
+      ${isEditor() ? `<button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('school',S.year,'','')">+ Add School</button>` : ''}
     </div>
-    <div class="sgrid">${filt.length? filt.map(r => { const sName = getVal(r,'school') || 'Unknown'; return `<div class="scard"><div class="stop"><div><div class="sname">${escapeHtml(sName)}${multi ? ` <span style="color:var(--cyan);font-size:10px;font-weight:700">${r._year}</span>` : ''}</div><div class="spic">👤 ${escapeHtml(getVal(r,'school pic','pic','headmaster') || '—')}</div></div><div style="display:flex;align-items:center;gap:6px">${pill(getSt(r))}<button class="tbl-edit-btn" onclick="openEditModal('school',${r._year||S.year},'${escQ(sName)}','')" title="Edit">✏️</button></div></div><div class="sdiv"></div><div class="srow"><span class="slbl">Bank Record</span>${bank(getBank(r))}</div><div class="srow"><span class="slbl">Closing Fund</span><span style="font-weight:800;color:var(--gold)">${fRM(getFund(r))}</span></div></div>`; }).join(''): '<div style="color:var(--muted);font-size:13px;font-weight:600;padding:20px;grid-column:1/-1">No schools found</div>'}</div>
+    <div class="sgrid">${filt.length? filt.map(r => { const sName = getVal(r,'school') || 'Unknown'; return `<div class="scard"><div class="stop"><div><div class="sname">${escapeHtml(sName)}${multi ? ` <span style="color:var(--cyan);font-size:10px;font-weight:700">${r._year}</span>` : ''}</div><div class="spic">👤 ${escapeHtml(getVal(r,'school pic','pic','headmaster') || '—')}</div></div><div style="display:flex;align-items:center;gap:6px">${pill(getSt(r))}${isEditor() ? `<button class="tbl-edit-btn" onclick="openEditModal('school',${r._year||S.year},'${escQ(sName)}','')" title="Edit">✏️</button>` : ''}</div></div><div class="sdiv"></div><div class="srow"><span class="slbl">Bank Record</span>${bank(getBank(r))}</div><div class="srow"><span class="slbl">Closing Fund</span><span style="font-weight:800;color:var(--gold)">${fRM(getFund(r))}</span></div></div>`; }).join(''): '<div style="color:var(--muted);font-size:13px;font-weight:600;padding:20px;grid-column:1/-1">No schools found</div>'}</div>
   </div>`;
   setTimeout(() => { animB(); aniPct('dPct', s.pct); bDonut(s); bTrend(tr); bFund(rows); bSchool(rows); }, 60);
 }
@@ -1780,8 +1809,8 @@ function churchTbl(rows) {
   const tot = filt.length; const pages = Math.max(1, Math.ceil(tot / S.perPage)); const pg = Math.min(S.page, pages); const slice = filt.slice((pg-1)*S.perPage, pg*S.perPage); const sa = i => S.sc === i ? (S.sd === 1 ? ' ↑' : ' ↓') : '';
   const pNums = []; const used = new Set(); for (let i = 1; i <= pages; i++) { if (pages <= 7 || i === 1 || i === pages || Math.abs(i-pg) <= 1) { pNums.push(i); used.add(i); } else if (Math.abs(i-pg) === 2 && !used.has('…')) { pNums.push('…'); used.add('…'); } }
   const cols = COLS.length;
-  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span><button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('church',S.year,'','')">+ Add Church</button></div>
-  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}<th>Edit</th></tr></thead><tbody>${slice.length? slice.map(r => { const gName = getVal(r,'gereja'); const wName = getVal(r,'wilayah'); const hasLoc = Boolean(findLocation(r)); return `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(wName||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${hasLoc ? `<button class="tbl-loc-btn" onclick="locateOnMap('${escQ(gName)}','${escQ(wName)}')" title="Locate on Sabah Map">📍</button>` : ''}${escapeHtml(gName||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td><td><button class="tbl-edit-btn" onclick="openEditModal('church',${r._year||S.year},'${escQ(gName)}','${escQ(wName)}')" title="Edit record">✏️</button></td></tr>`; }).join(''): `<tr><td colspan="${cols+1}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
+  return `<div class="tbl-ctrl"><select class="flt" onchange="S.fWil=this.value;S.page=1;renderAll()"><option value="">All Wilayah</option>${wils.map(w=>`<option value="${w}"${S.fWil===w?' selected':''}>${w}</option>`).join('')}</select><select class="flt" onchange="S.fSt=this.value;S.page=1;renderAll()"><option value="">All Status</option><option value="Audited"${S.fSt==='Audited'?' selected':''}>Audited</option><option value="WIP"${S.fSt==='WIP'?' selected':''}>WIP</option><option value="Awaiting Response"${S.fSt==='Awaiting Response'?' selected':''}>Awaiting</option><option value="Pending"${S.fSt==='Pending'?' selected':''}>Pending</option></select><select class="flt" onchange="S.fAud=this.value;S.page=1;renderAll()"><option value="">All Auditors</option>${auds.map(a=>`<option value="${a}"${S.fAud===a?' selected':''}>👤 ${a}</option>`).join('')}<option value="__none__"${S.fAud==='__none__'?' selected':''}>Unassigned</option></select><span style="font-size:11px;color:var(--muted);font-weight:600">${tot} record${tot!==1?'s':''}</span>${isEditor() ? `<button class="add-rec-btn" style="margin-left:auto" onclick="openEditModal('church',S.year,'','')">+ Add Church</button>` : ''}</div>
+  <div class="twrap"><table><thead><tr>${COLS.map((c,i) => `<th onclick="srt(${i})">${c}${sa(i)}</th>`).join('')}</tr></thead><tbody>${slice.length? slice.map(r => { const gName = getVal(r,'gereja'); const wName = getVal(r,'wilayah'); const hasLoc = Boolean(findLocation(r)); return `<tr>${multi?`<td style="color:var(--cyan);font-weight:700">${r._year||'—'}</td>`:''}<td style="color:var(--sky);font-weight:700">${escapeHtml(wName||'—')}</td><td>${escapeHtml(getVal(r,'daerah')||'—')}</td><td style="font-weight:800">${isEditor() ? `<button class="tbl-edit-btn" style="margin-right:6px" onclick="openEditModal('church',${r._year||S.year},'${escQ(gName)}','${escQ(wName)}')" title="Edit record">✏️</button>` : ''}${hasLoc ? `<button class="tbl-loc-btn" onclick="locateOnMap('${escQ(gName)}','${escQ(wName)}')" title="Locate on Sabah Map">📍</button>` : ''}${escapeHtml(gName||'—')}</td><td style="color:var(--muted);font-weight:600">${escapeHtml(getVal(r,'type')||'—')}</td><td>${bank(getBank(r))}</td><td class="tfund">${fRM(getFund(r))}</td><td class="tfund" style="color:var(--cyan)">${fRM(getTithes(r))}</td><td class="tfund" style="color:#f472b6">${fRM(getOfferings(r))}</td><td>${rcBadge(getRC(r))}</td><td>${auditorBadge(getAuditor(r))}</td><td>${pill(getSt(r))}</td></tr>`; }).join(''): `<tr><td colspan="${cols}" style="text-align:center;padding:32px;color:var(--muted);font-style:italic;font-weight:600">No records found</td></tr>`}</tbody></table>
   ${pages > 1 ? `<div class="pgn"><span>${(pg-1)*S.perPage+1}–${Math.min(pg*S.perPage,tot)} of ${tot}</span><div class="pbtns"><button class="pbtn" onclick="S.page=Math.max(1,S.page-1);renderAll()" ${pg===1?'disabled':''}>‹</button>${pNums.map(n => n==='…'? `<button class="pbtn" disabled>…</button>`: `<button class="pbtn${n===pg?' on':''}" onclick="S.page=${n};renderAll()">${n}</button>`).join('')}<button class="pbtn" onclick="S.page=Math.min(${pages},S.page+1);renderAll()" ${pg===pages?'disabled':''}>›</button></div></div>` : ''}</div>`;
 }
 
@@ -2810,21 +2839,70 @@ async function saveEditRecord() {
   }
 }
 
+function isEditor() { return Boolean(S.user && S.user.role !== 'viewer'); }
 function updateUserBadge() {
   const b = document.getElementById('userBadge');
   if (!b) return;
   if (S.user && S.user.name) {
     b.style.display = 'flex';
-    b.textContent = `👤 ${S.user.name} · Logout`;
+    b.textContent = S.user.role === 'viewer' ? '👁️ Guest' : `👤 ${S.user.name}`;
   } else {
     b.style.display = 'none';
   }
 }
+function openAccountModal() {
+  if (!S.user) return;
+  const isViewer = S.user.role === 'viewer';
+  document.getElementById('accSub').textContent = isViewer ? 'Signed in as Guest (View Only)' : `Signed in as ${S.user.name} (${S.user.userId})`;
+  const pwGrid = document.querySelector('#accountModal .edit-grid');
+  const saveBtn = document.getElementById('accSaveBtn');
+  if (pwGrid) pwGrid.style.display = isViewer ? 'none' : '';
+  if (saveBtn) saveBtn.style.display = isViewer ? 'none' : '';
+  document.getElementById('accCurPw').value = '';
+  document.getElementById('accNewPw').value = '';
+  document.getElementById('accConfPw').value = '';
+  document.getElementById('accMsg').textContent = '';
+  document.getElementById('accountModal').style.display = 'flex';
+}
+function closeAccountModal() { document.getElementById('accountModal').style.display = 'none'; }
+async function changePassword() {
+  const msg = document.getElementById('accMsg');
+  const btn = document.getElementById('accSaveBtn');
+  const currentPassword = document.getElementById('accCurPw').value.trim();
+  const newPassword = document.getElementById('accNewPw').value.trim();
+  const conf = document.getElementById('accConfPw').value.trim();
+  if (!currentPassword || !newPassword) { msg.style.color = 'var(--red)'; msg.textContent = 'Fill in current and new password.'; return; }
+  if (newPassword.length < 3) { msg.style.color = 'var(--red)'; msg.textContent = 'New password must be at least 3 characters.'; return; }
+  if (newPassword !== conf) { msg.style.color = 'var(--red)'; msg.textContent = 'New passwords do not match.'; return; }
+  btn.disabled = true; btn.textContent = 'Updating…'; msg.textContent = '';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'changePassword', userId: S.user.userId, token: S.user.token, currentPassword, newPassword })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Failed to update password');
+    S.user.token = data.token;
+    localStorage.setItem('sab_token', data.token);
+    msg.style.color = 'var(--green)';
+    msg.textContent = '✅ Password updated!';
+    document.getElementById('accCurPw').value = '';
+    document.getElementById('accNewPw').value = '';
+    document.getElementById('accConfPw').value = '';
+  } catch (e) {
+    msg.style.color = 'var(--red)';
+    msg.textContent = e.message || 'Error updating password';
+  } finally {
+    btn.disabled = false; btn.textContent = '🔑 Update Password';
+  }
+}
 function doLogout() {
   if (!confirm('Sign out of SAB Mission Audit?')) return;
+  closeAccountModal();
   S.user = null;
   localStorage.removeItem('sab_user');
   localStorage.removeItem('sab_name');
+  localStorage.removeItem('sab_role');
   localStorage.removeItem('sab_token');
   updateUserBadge();
   document.getElementById('pwGate').classList.remove('pw-hid');
@@ -2837,7 +2915,7 @@ async function doLogin() {
   const btn = document.getElementById('pwBtn');
   const userId = idEl.value.trim().toLowerCase();
   const password = pwEl.value.trim();
-  if (!userId || !password) { err.textContent = 'Enter both Login ID and password.'; return; }
+  if (!userId || !password) { err.textContent = 'Select user and enter password.'; return; }
   if (!APPS_SCRIPT_URL) { err.textContent = 'Apps Script URL is not configured yet.'; return; }
 
   btn.disabled = true;
@@ -2855,9 +2933,10 @@ async function doLogin() {
       pwEl.focus();
       return;
     }
-    S.user = { userId: data.userId, name: data.name, token: data.token };
+    S.user = { userId: data.userId, name: data.name, role: data.role || 'auditor', token: data.token };
     localStorage.setItem('sab_user', data.userId);
     localStorage.setItem('sab_name', data.name);
+    localStorage.setItem('sab_role', S.user.role);
     localStorage.setItem('sab_token', data.token);
     updateUserBadge();
     document.getElementById('pwGate').classList.add('pw-hid');
@@ -2874,14 +2953,15 @@ async function doLogin() {
 document.getElementById('pwInput').addEventListener('keydown', function(e) {
   if (e.key === 'Enter') doLogin();
 });
-document.getElementById('loginId').addEventListener('keydown', function(e) {
-  if (e.key === 'Enter') document.getElementById('pwInput').focus();
+document.getElementById('loginId').addEventListener('change', function() {
+  document.getElementById('pwInput').focus();
 });
 const SAVED_UID = localStorage.getItem('sab_user');
 const SAVED_NAME = localStorage.getItem('sab_name');
+const SAVED_ROLE = localStorage.getItem('sab_role') || 'auditor';
 const SAVED_TOK = localStorage.getItem('sab_token');
 if (SAVED_UID && SAVED_NAME && SAVED_TOK) {
-  S.user = { userId: SAVED_UID, name: SAVED_NAME, token: SAVED_TOK };
+  S.user = { userId: SAVED_UID, name: SAVED_NAME, role: SAVED_ROLE, token: SAVED_TOK };
   updateUserBadge();
   document.getElementById('pwGate').classList.add('pw-hid');
   renderYrs();
