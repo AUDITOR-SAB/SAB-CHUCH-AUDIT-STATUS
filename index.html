@@ -131,7 +131,7 @@ body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(-
 .sidebar.collapsed .sidebar-bottom .sidebar-item{width:44px;height:44px;border-radius:10px;justify-content:center;padding:8px}
 .sidebar.collapsed .sidebar-bottom .sidebar-item .icon{font-size:20px;width:auto;display:flex;align-items:center;justify-content:center}
 .sidebar.collapsed .sidebar-bottom .sidebar-item .icon svg{width:20px;height:20px}
-.sidebar.collapsed .yr-btn{display:none}
+.sidebar.collapsed .yr-btn,.sidebar.collapsed .yr-dd-wrap{display:none}
 .sidebar.collapsed #yrSelSidebar .yr-trig{display:flex}
 .yr-trig{display:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);cursor:pointer;align-items:center;justify-content:center;margin:4px auto;transition:all .12s;font-family:inherit}
 .yr-trig:hover{background:rgba(255,255,255,.08);color:var(--off);border-color:var(--border2)}
@@ -187,6 +187,16 @@ main{flex:1;padding:24px 28px 60px;max-width:1400px;width:100%}
 .yr-btn{padding:4px 12px;border-radius:16px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s}
 .yr-btn:hover{color:var(--off);border-color:var(--border2)}
 .yr-btn.on{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 0 12px var(--primary-glow)}
+.yr-dd-wrap{position:relative;padding:2px 8px 6px}
+.yr-dd-btn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--off);font-family:inherit;font-size:11px;font-weight:700;cursor:pointer;transition:all .15s;text-align:left}
+.yr-dd-btn:hover{border-color:var(--border2);background:var(--sidebar-hover)}
+body.light .yr-dd-btn{background:#f1f5f9}
+.yr-dd-btn .yr-dd-txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yr-dd-menu{margin-top:4px;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.yr-chk{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;user-select:none;transition:all .12s}
+.yr-chk:hover{background:var(--sidebar-hover);color:var(--off)}
+.yr-chk.on{color:var(--off)}
+.yr-chk input[type="checkbox"]{width:14px;height:14px;accent-color:var(--primary);cursor:pointer;margin:0;flex-shrink:0}
 
 /* KPI grid */
 .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
@@ -521,7 +531,7 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   .sidebar-nav{padding:12px 4px;align-items:center;gap:2px}
   .sidebar-nav .sidebar-item{width:44px;height:44px;border-radius:10px}
   #yrSelSidebar{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0}
-  #yrSelSidebar .yr-btn{display:none}
+  #yrSelSidebar .yr-btn,#yrSelSidebar .yr-dd-wrap{display:none}
   #yrSelSidebar .yr-trig{display:flex}
   .sidebar-bottom{padding:4px;display:flex;flex-direction:column;align-items:center}
   .sidebar-bottom .sidebar-item{width:44px;height:44px;border-radius:10px;justify-content:center;padding:8px}
@@ -1293,15 +1303,28 @@ function yrLabel() {
   return `FY${y.join(', FY')}`;
 }
 function renderYrs() {
-  const html = YEARS.map(y =>
-    `<button class="yr-btn${S.selectedYears.includes(y) ? ' on' : ''}" data-yr="${y}" onclick="toggleYear(${y})">${y}</button>`
-  ).join('');
+  const sel = S.selectedYears;
+  const label = sel.length === YEARS.length ? `All Years (${sel.length})` : sel.join(', ');
+  const chkHtml = YEARS.map(y => {
+    const on = sel.includes(y);
+    return `<label class="yr-chk${on ? ' on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleYear(${y})"><span>Audit ${y}</span></label>`;
+  }).join('');
   const yrSidebar = document.getElementById('yrSelSidebar');
-  if (yrSidebar) yrSidebar.innerHTML = html + `<button class="yr-trig" onclick="toggleYrPopup()" title="Select year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>`;
+  if (yrSidebar) yrSidebar.innerHTML = `
+    <div class="yr-dd-wrap">
+      <button type="button" class="yr-dd-btn" onclick="toggleYrDropdown()">
+        <span class="yr-dd-txt">📅 ${escapeHtml(label)}</span>
+        <span style="font-size:10px;opacity:.7">${S.yrDdOpen ? '▲' : '▼'}</span>
+      </button>
+      ${S.yrDdOpen ? `<div class="yr-dd-menu">${chkHtml}</div>` : ''}
+    </div>
+    <button class="yr-trig" onclick="toggleYrPopup()" title="Select year"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></button>`;
   const popupBody = document.getElementById('yrPopupBody');
-  if (popupBody) popupBody.innerHTML = YEARS.map(y =>
-    `<button class="yr-btn${S.selectedYears.includes(y) ? ' on' : ''}" data-yr="${y}" onclick="toggleYear(${y});document.getElementById('yrPopup').style.display='none'"><span class="yr-popup-dot"></span>Audit ${y}</button>`
-  ).join('');
+  if (popupBody) popupBody.innerHTML = chkHtml;
+}
+function toggleYrDropdown() {
+  S.yrDdOpen = !S.yrDdOpen;
+  renderYrs();
 }
 function toggleYrPopup() {
   const p = document.getElementById('yrPopup');
@@ -1311,6 +1334,10 @@ document.addEventListener('click', function(e) {
   const p = document.getElementById('yrPopup');
   if (p && p.style.display !== 'none' && !p.contains(e.target) && !e.target.closest('.yr-trig')) {
     p.style.display = 'none';
+  }
+  if (S.yrDdOpen && !e.target.closest('.yr-dd-wrap')) {
+    S.yrDdOpen = false;
+    renderYrs();
   }
 });
 function isLightTheme() { return document.body.classList.contains('light'); }
@@ -1877,7 +1904,7 @@ function toggleSidebar() {
 function toggleYear(y) {
   const idx = S.selectedYears.indexOf(y);
   if (idx >= 0) {
-    if (S.selectedYears.length === 1) return;
+    if (S.selectedYears.length === 1) { renderYrs(); return; }
     S.selectedYears.splice(idx, 1);
   } else {
     S.selectedYears.push(y);
