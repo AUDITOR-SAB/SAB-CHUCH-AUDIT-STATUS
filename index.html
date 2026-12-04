@@ -3849,13 +3849,21 @@ function renderChecklistSavedList() {
     <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button></td>
   </tr>`).join('')}</tbody></table></div>`;
 }
-function renderChecklist(m) {
+function getChkMasterRows() {
+  if (S.directory && S.directory.length) {
+    return S.directory.map(r => ({ wilayah: r.wilayah || '', daerah: r.daerah || '', gereja: r.name || '' })).filter(r => r.gereja);
+  }
   const c = ensureChkState();
   const yrRows = c.years.flatMap(y => S.cData[Number(y)] || []);
-  const fallbackRows = yrRows.length ? yrRows : (S.cData[S.year] || []);
-  const wils = [...new Set(fallbackRows.map(r => getVal(r, 'wilayah')).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const daers = [...new Set(fallbackRows.filter(r => !c.wilayah || getVal(r, 'wilayah') === c.wilayah).map(r => getVal(r, 'daerah')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const churches = [...new Set(fallbackRows.filter(r => (!c.wilayah || getVal(r, 'wilayah') === c.wilayah) && (!c.daerah || getVal(r, 'daerah') === c.daerah)).map(r => getVal(r, 'gereja')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const src = yrRows.length ? yrRows : (S.cData[S.year] || []);
+  return src.map(r => ({ wilayah: getVal(r, 'wilayah'), daerah: getVal(r, 'daerah'), gereja: getVal(r, 'gereja') })).filter(r => r.gereja);
+}
+function renderChecklist(m) {
+  const c = ensureChkState();
+  const masterRows = getChkMasterRows();
+  const wils = [...new Set(masterRows.map(r => r.wilayah).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const daers = [...new Set(masterRows.filter(r => !c.wilayah || r.wilayah === c.wilayah).map(r => r.daerah).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const churches = [...new Set(masterRows.filter(r => (!c.wilayah || r.wilayah === c.wilayah) && (!c.daerah || r.daerah === c.daerah)).map(r => r.gereja).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const yrBtnLbl = c.years.length === YEARS.length ? `All Years (${c.years.length})` : (c.years.length === 1 ? `FY${c.years[0]}` : c.years.join(', '));
 
   m.innerHTML = `<div class="fade-in">
@@ -3885,7 +3893,7 @@ function renderChecklist(m) {
         <option value="">Select Daerah</option>
         ${daers.map(d => `<option value="${escapeHtml(d)}"${c.daerah === d ? ' selected' : ''}>${escapeHtml(d)}</option>`).join('')}
       </select>
-      <select class="flt" style="min-width:190px;flex:1" onchange="const g=this.value;const allR=S.chk.years.flatMap(y=>S.cData[Number(y)]||[]);const row=allR.find(r=>getVal(r,'gereja')===g&&(!S.chk.wilayah||getVal(r,'wilayah')===S.chk.wilayah));loadChkForChurch(S.chk.year,row?getVal(row,'wilayah'):S.chk.wilayah,row?getVal(row,'daerah'):S.chk.daerah,g)">
+      <select class="flt" style="min-width:190px;flex:1" onchange="const g=this.value;const row=getChkMasterRows().find(r=>r.gereja===g&&(!S.chk.wilayah||r.wilayah===S.chk.wilayah)&&(!S.chk.daerah||r.daerah===S.chk.daerah));loadChkForChurch(S.chk.year,row?row.wilayah:S.chk.wilayah,row?row.daerah:S.chk.daerah,g)">
         <option value="">— Select Gereja (Church) —</option>
         ${churches.map(g => `<option value="${escapeHtml(g)}"${c.gereja === g ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('')}
       </select>
