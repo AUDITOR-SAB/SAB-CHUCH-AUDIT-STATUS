@@ -714,6 +714,9 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-sig-wrap{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:14px}
 .chk-sig-canvas{width:100%;height:105px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
 .chk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:16px}
+.chk-yr-dd{position:relative}
+.chk-yr-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:155px;z-index:80;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
+body.light .chk-yr-menu{background:#fff}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
 body.light .chk-item{border-bottom-color:rgba(15,23,42,.07)}
 body.light .chk-rem-box textarea,body.light .chk-notes{background:#f8fafc;color:#0f172a}
@@ -1517,6 +1520,11 @@ document.addEventListener('click', function(e) {
   if (S.yrDdOpen && !e.target.closest('.yr-dd-wrap')) {
     S.yrDdOpen = false;
     renderYrs();
+  }
+  if (S.chkYrDdOpen && !e.target.closest('.chk-yr-dd')) {
+    S.chkYrDdOpen = false;
+    const m = document.getElementById('chkYrMenu');
+    if (m) m.style.display = 'none';
   }
 });
 function isLightTheme() { return document.body.classList.contains('light'); }
@@ -3465,17 +3473,48 @@ function chkTodayStr() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+function parseChkYears(yrStr) {
+  const arr = String(yrStr || '').split(/[,&/]+/).map(s => s.replace(/[^\d]/g, '').trim()).filter(Boolean);
+  const uniqYrs = [...new Set(arr)].sort();
+  return uniqYrs.length ? uniqYrs : [String(S.year || 2025)];
+}
 function ensureChkState() {
   if (!S.chk) {
+    const defYr = String(S.year || 2025);
     S.chk = {
-      year: String(S.year || 2025), wilayah: '', daerah: '', gereja: '',
+      years: [defYr], year: defYr, wilayah: '', daerah: '', gereja: '',
       tarikh: chkTodayStr(), auditor: S.user ? S.user.name : 'Keith',
       bendahariNama: '', bendahariTel: '', catatan: '',
       items: {}, remarks: {}, sigBendahari: '', sigAuditor: '',
       statusMsg: '', isDirty: false
     };
   }
+  if (!Array.isArray(S.chk.years) || !S.chk.years.length) S.chk.years = parseChkYears(S.chk.year);
+  S.chk.year = S.chk.years.join(', ');
   return S.chk;
+}
+function toggleChkYrDropdown() {
+  S.chkYrDdOpen = !S.chkYrDdOpen;
+  const m = document.getElementById('chkYrMenu');
+  if (m) m.style.display = S.chkYrDdOpen ? 'flex' : 'none';
+}
+function toggleChkYear(y) {
+  const c = ensureChkState();
+  const ys = String(y);
+  const idx = c.years.indexOf(ys);
+  if (idx >= 0) {
+    if (c.years.length === 1) { renderChecklist(document.getElementById('main')); return; }
+    c.years.splice(idx, 1);
+  } else {
+    c.years.push(ys);
+    c.years.sort();
+  }
+  c.year = c.years.join(', ');
+  if (c.gereja) {
+    loadChkForChurch(c.year, c.wilayah, c.daerah, c.gereja);
+  } else {
+    renderChecklist(document.getElementById('main'));
+  }
 }
 function chkDraftKey(yr, wil, ger) {
   return `sab_chk_draft_${yr}|${(wil||'').toLowerCase()}|${(ger||'').toLowerCase()}`;
@@ -3524,7 +3563,8 @@ async function loadChecklists() {
 }
 function loadChkForChurch(yr, wil, daer, ger) {
   const c = ensureChkState();
-  c.year = String(yr || S.year || 2025);
+  c.years = parseChkYears(yr || c.year || S.year || 2025);
+  c.year = c.years.join(', ');
   c.wilayah = wil || '';
   c.daerah = daer || '';
   c.gereja = ger || '';
@@ -3722,7 +3762,7 @@ function printChecklist() {
         <div style="font-size:11px;font-style:italic;margin-top:4px">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
       </div>
       <div style="text-align:right;font-size:11px;line-height:1.6">
-        <div><strong>TAHUN AUDIT:</strong> FY${escapeHtml(c.year)}</div>
+        <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(c.year.includes(',') ? c.year : 'FY' + c.year)}</div>
         <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
         <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
         <div><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
@@ -3759,7 +3799,7 @@ function renderChecklistSavedList() {
   host.innerHTML = `<div class="twrap"><table><thead><tr>
     <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
   </tr></thead><tbody>${list.map(r => `<tr>
-    <td style="color:var(--cyan);font-weight:700">FY${escapeHtml(r.year)}</td>
+    <td style="color:var(--cyan);font-weight:700">${escapeHtml(String(r.year).includes(',') ? r.year : 'FY' + r.year)}</td>
     <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
     <td>${escapeHtml(r.daerah || '—')}</td>
     <td style="font-weight:800">${escapeHtml(r.gereja)}</td>
@@ -3771,10 +3811,12 @@ function renderChecklistSavedList() {
 }
 function renderChecklist(m) {
   const c = ensureChkState();
-  const yrRows = S.cData[Number(c.year)] || S.cData[S.year] || [];
-  const wils = [...new Set(yrRows.map(r => getVal(r, 'wilayah')).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
-  const daers = [...new Set(yrRows.filter(r => !c.wilayah || getVal(r, 'wilayah') === c.wilayah).map(r => getVal(r, 'daerah')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-  const churches = [...new Set(yrRows.filter(r => (!c.wilayah || getVal(r, 'wilayah') === c.wilayah) && (!c.daerah || getVal(r, 'daerah') === c.daerah)).map(r => getVal(r, 'gereja')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const yrRows = c.years.flatMap(y => S.cData[Number(y)] || []);
+  const fallbackRows = yrRows.length ? yrRows : (S.cData[S.year] || []);
+  const wils = [...new Set(fallbackRows.map(r => getVal(r, 'wilayah')).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const daers = [...new Set(fallbackRows.filter(r => !c.wilayah || getVal(r, 'wilayah') === c.wilayah).map(r => getVal(r, 'daerah')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const churches = [...new Set(fallbackRows.filter(r => (!c.wilayah || getVal(r, 'wilayah') === c.wilayah) && (!c.daerah || getVal(r, 'daerah') === c.daerah)).map(r => getVal(r, 'gereja')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const yrBtnLbl = c.years.length === YEARS.length ? `All Years (${c.years.length})` : (c.years.length === 1 ? `FY${c.years[0]}` : c.years.join(', '));
 
   m.innerHTML = `<div class="fade-in">
     <div class="page-header">
@@ -3784,9 +3826,17 @@ function renderChecklist(m) {
     </div>
 
     <div class="chk-bar">
-      <select class="flt" onchange="loadChkForChurch(this.value,S.chk.wilayah,S.chk.daerah,S.chk.gereja)">
-        ${YEARS.map(y => `<option value="${y}"${String(y) === String(c.year) ? ' selected' : ''}>FY${y}</option>`).join('')}
-      </select>
+      <div class="chk-yr-dd">
+        <button type="button" class="flt" style="cursor:pointer;font-weight:700;display:flex;align-items:center;gap:6px" onclick="toggleChkYrDropdown()">
+          <span>📅 ${escapeHtml(yrBtnLbl)}</span><span style="font-size:9px;opacity:.7">▼</span>
+        </button>
+        <div id="chkYrMenu" class="chk-yr-menu" style="display:${S.chkYrDdOpen ? 'flex' : 'none'}">
+          ${YEARS.map(y => {
+            const on = c.years.includes(String(y));
+            return `<label class="yr-chk${on ? ' on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} onchange="toggleChkYear(${y})"><span>Audit ${y}</span></label>`;
+          }).join('')}
+        </div>
+      </div>
       <select class="flt" onchange="loadChkForChurch(S.chk.year,this.value,'','')">
         <option value="">Select Wilayah</option>
         ${wils.map(w => `<option value="${escapeHtml(w)}"${c.wilayah === w ? ' selected' : ''}>${escapeHtml(w)}</option>`).join('')}
@@ -3795,7 +3845,7 @@ function renderChecklist(m) {
         <option value="">Select Daerah</option>
         ${daers.map(d => `<option value="${escapeHtml(d)}"${c.daerah === d ? ' selected' : ''}>${escapeHtml(d)}</option>`).join('')}
       </select>
-      <select class="flt" style="min-width:190px;flex:1" onchange="const g=this.value;const row=(S.cData[Number(S.chk.year)]||[]).find(r=>getVal(r,'gereja')===g&&(!S.chk.wilayah||getVal(r,'wilayah')===S.chk.wilayah));loadChkForChurch(S.chk.year,row?getVal(row,'wilayah'):S.chk.wilayah,row?getVal(row,'daerah'):S.chk.daerah,g)">
+      <select class="flt" style="min-width:190px;flex:1" onchange="const g=this.value;const allR=S.chk.years.flatMap(y=>S.cData[Number(y)]||[]);const row=allR.find(r=>getVal(r,'gereja')===g&&(!S.chk.wilayah||getVal(r,'wilayah')===S.chk.wilayah));loadChkForChurch(S.chk.year,row?getVal(row,'wilayah'):S.chk.wilayah,row?getVal(row,'daerah'):S.chk.daerah,g)">
         <option value="">— Select Gereja (Church) —</option>
         ${churches.map(g => `<option value="${escapeHtml(g)}"${c.gereja === g ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('')}
       </select>
