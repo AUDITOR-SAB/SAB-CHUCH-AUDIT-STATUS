@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SAB Mission — Audit Dashboard</title>
+<link rel="icon" type="image/png" href="SDA-LOGO.png">
+<link rel="shortcut icon" type="image/png" href="SDA-LOGO.png">
+<link rel="apple-touch-icon" href="SDA-LOGO.png">
+<meta name="apple-mobile-web-app-title" content="SAB Audit">
+<meta property="og:title" content="SAB Mission — Audit Dashboard">
+<meta property="og:image" content="SDA-LOGO.png">
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -424,8 +430,13 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   .rv-status-item .st-loc{font-size:9px}
   .rv-status-empty{padding:12px}
   body{background:#fff!important}
-  .main-wrap,.report-top-bar,#debugModal,#reportModal{display:none!important}
+  .main-wrap,.report-top-bar,#debugModal,#reportModal,.sidebar,#chatFloatingBtn,#chatPanel{display:none!important}
   #reportOverlay{display:block!important;position:static!important;background:#fff!important;padding:0!important}
+  body.printing-chk #reportOverlay{display:none!important}
+  body:not(.printing-chk) #chkPrintOverlay{display:none!important}
+  body.printing-chk #chkPrintOverlay{display:block!important;position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}
+  body.printing-chk .chk-pdf-sheet{box-shadow:none!important;border:none!important;margin:0!important;padding:0!important;max-width:100%!important}
+  body.printing-chk .chk-pdf-logo{height:calc(297mm / 7)!important;max-height:none!important;min-height:0!important}
   .rv-container{box-shadow:none!important;border:none!important;margin:0!important;padding:0!important;max-width:100%!important}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   @page{size:A4 landscape;margin:10mm}
@@ -717,6 +728,12 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-yr-dd{position:relative}
 .chk-yr-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:155px;z-index:80;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 body.light .chk-yr-menu{background:#fff}
+#chkPrintOverlay{display:none;position:fixed;inset:0;z-index:10100;background:#e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.chk-pdf-sheet{max-width:860px;margin:20px auto 40px;background:#fff;color:#111;padding:28px 34px;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.15);font-family:Arial,sans-serif}
+.chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:10px;margin-bottom:12px}
+.chk-pdf-logo{height:14.28vh;min-height:72px;max-height:115px;width:auto;object-fit:contain;display:block;flex-shrink:0}
+.chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px}
+@media(max-width:640px){.chk-pdf-sheet{margin:10px;padding:16px}}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
 body.light .chk-item{border-bottom-color:rgba(15,23,42,.07)}
 body.light .chk-rem-box textarea,body.light .chk-notes{background:#f8fafc;color:#0f172a}
@@ -773,7 +790,9 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
 <!-- Login gate -->
 <div class="pw-overlay" id="pwGate">
   <div class="pw-box">
-    <div class="pw-logo">SDA</div>
+    <div class="pw-logo" style="background:#fff;padding:4px;overflow:hidden">
+      <img src="SDA-LOGO.png" alt="SDA Logo" style="width:100%;height:100%;object-fit:contain" onerror="this.parentElement.style.background='var(--primary)';this.parentElement.textContent='SDA'">
+    </div>
     <div class="pw-title">SAB Mission Audit</div>
     <div class="pw-sub">Select user to access dashboard</div>
     <select class="pw-input" id="loginId" style="margin-bottom:8px;letter-spacing:0;text-align:center;cursor:pointer">
@@ -803,23 +822,20 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
     <div class="sidebar-item active" id="navDash" onclick="setView('dashboard')">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span><span>Dashboard</span>
     </div>
-    <div class="sidebar-item" id="navMap" onclick="setView(S.view==='map'?'dashboard':'map')">
-      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span><span>Sabah Map</span>
-    </div>
-    <div class="sidebar-item" id="navDir" onclick="setView('directory')">
-      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Pastor &amp; Church Treasurer Directory</span>
+    <div class="sidebar-item" id="navReport" onclick="openReportModal()">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Report</span>
     </div>
     <div class="sidebar-item" id="navChecklist" onclick="setView('checklist')">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span>Audit Checklist</span>
     </div>
-    <div class="sidebar-item" id="navReport" onclick="openReportModal()">
-      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Generate Report</span>
+    <div class="sidebar-item" id="navDir" onclick="setView('directory')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Pastor &amp; Church Treasurer Directory</span>
+    </div>
+    <div class="sidebar-item" id="navMap" onclick="setView(S.view==='map'?'dashboard':'map')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span><span>Sabah Map</span>
     </div>
     <div class="sidebar-item" id="navAudit" onclick="openAuditTrail()">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v4l3 3"/><circle cx="12" cy="12" r="10"/></svg></span><span>Audit Trail</span>
-    </div>
-    <div class="sidebar-item" id="navDebug" onclick="showDebug()">
-      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span><span>Debug</span>
     </div>
     <div class="sidebar-section">Audit Year</div>
     <div id="yrSelSidebar"></div>
@@ -882,6 +898,17 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
       <button onclick="buildAndShowReport()" style="padding:8px 16px;border-radius:6px;border:none;background:var(--primary);color:#fff;font-weight:800;cursor:pointer;font-family:inherit;font-size:11px;box-shadow:0 4px 10px var(--primary-glow)">Generate</button>
     </div>
   </div>
+</div>
+
+<div id="chkPrintOverlay">
+  <div class="report-top-bar">
+    <div style="font-weight:800;font-size:14px;color:#0f172a">Audit Checklist PDF Preview</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="rv-btn rv-btn-secondary" onclick="closeChkPrint()">← Back to Checklist</button>
+      <button class="rv-btn rv-btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>
+    </div>
+  </div>
+  <div id="chkPrintSheet" class="chk-pdf-sheet"></div>
 </div>
 
 <div id="reportOverlay">
@@ -3713,89 +3740,89 @@ async function saveChecklistToSheet() {
     if (btn) { btn.disabled = false; btn.textContent = '☁️ Save to Google Sheet'; }
   }
 }
-function printChecklist() {
-  const c = ensureChkState();
+function closeChkPrint() {
+  document.body.classList.remove('printing-chk');
+  const ov = document.getElementById('chkPrintOverlay');
+  if (ov) ov.style.display = 'none';
+}
+function printChecklist(savedObj) {
+  const c = savedObj || ensureChkState();
+  const yrDisp = String(c.year || '').includes(',') ? String(c.year) : 'FY' + String(c.year || '');
+  const items = c.items || {};
+  const remarks = c.remarks || {};
   const mark = id => {
-    const v = c.items[id];
+    const v = items[id];
     if (v === 'Ya') return '<strong style="color:#047857">[✓ Ya]</strong>';
     if (v === 'Tidak') return '<strong style="color:#b91c1c">[✕ Tidak]</strong>';
     if (v === 'NA') return '<strong style="color:#64748b">[— N/A]</strong>';
     return '<span style="color:#94a3b8">[ &nbsp; ]</span>';
   };
   const renderSec = sec => `
-    <div style="font-weight:800;font-style:italic;margin:14px 0 6px;font-size:12px">${sec.title}</div>
-    <table style="width:100%;border-collapse:collapse;font-size:11px">
+    <div style="font-weight:800;font-style:italic;margin:14px 0 6px;font-size:12px;color:#111">${sec.title}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;color:#111">
       <thead><tr>
-        <th style="border:1px solid #222;padding:7px;width:54%;text-align:center;font-size:13px">DOKUMEN</th>
-        <th style="border:1px solid #222;padding:7px;width:46%;text-align:center;font-style:italic">(Tick / Remarks)</th>
+        <th style="border:1px solid #222;padding:7px;width:54%;text-align:center;font-size:13px;background:#f8fafc;color:#111">DOKUMEN</th>
+        <th style="border:1px solid #222;padding:7px;width:46%;text-align:center;font-style:italic;background:#f8fafc;color:#111">(Tick / Remarks)</th>
       </tr></thead>
       <tbody>
         ${sec.groups.map(g => `<tr>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top">
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;background:#fff;color:#111">
             <div style="font-weight:800;margin-bottom:4px">${g.title}:</div>
             ${g.items.map(it => `<div style="margin:3px 0;display:flex;justify-content:space-between;gap:8px"><span>• ${it.label}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`).join('')}
           </td>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;white-space:pre-wrap">${escapeHtml(c.remarks[g.id] || '')}</td>
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;white-space:pre-wrap;background:#fff;color:#111">${escapeHtml(remarks[g.id] || '')}</td>
         </tr>`).join('')}
         ${sec.id === 'B' ? `<tr>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top">
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;background:#fff;color:#111">
             <div style="font-weight:800;margin-bottom:4px">BENDAHARI / WAKIL</div>
             <div>- Nama: <strong>${escapeHtml(c.bendahariNama || '—')}</strong></div>
             <div>- No. TELEFON: <strong>${escapeHtml(c.bendahariTel || '—')}</strong></div>
             <div>- TANDA TANGAN:</div>
           </td>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:middle;text-align:center">
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:middle;text-align:center;background:#fff">
             ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:64px;max-width:220px">` : '<span style="color:#94a3b8;font-size:10px">(No signature)</span>'}
           </td>
         </tr>` : ''}
       </tbody>
     </table>`;
 
-  const logoSrc = new URL('SDA-LOGO.png', window.location.href).href;
-  const w = window.open('', '_blank', 'width=900,height=720');
-  if (!w) { alert('Please allow popups to print the checklist.'); return; }
-  w.document.write(`<!DOCTYPE html><html><head><title>Audit Checklist - ${escapeHtml(c.gereja || 'Church')}</title>
-    <style>
-      @page{size:A4 portrait;margin:12mm 14mm}
-      body{font-family:Arial,sans-serif;color:#111;margin:20px 28px}
-      .pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:10px;margin-bottom:12px}
-      .pdf-logo{height:14.28vh;min-height:72px;max-height:115px;width:auto;object-fit:contain;display:block;flex-shrink:0}
-      .pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px}
-      @media print{
-        body{margin:0}
-        .no-print{display:none}
-        .pdf-logo{height:calc(297mm / 7);max-height:none;min-height:0}
-      }
-    </style></head><body>
-    <div class="no-print" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:7px 14px;font-weight:700;cursor:pointer">🖨️ Print / Save PDF</button></div>
-    <div class="pdf-hdr">
+  const sheet = document.getElementById('chkPrintSheet');
+  const ov = document.getElementById('chkPrintOverlay');
+  if (!sheet || !ov) return;
+  sheet.innerHTML = `
+    <div class="chk-pdf-hdr">
       <div style="flex:1">
         <div style="font-size:20px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist<br>Mission of Sabah</div>
-        <div style="font-size:11px;font-style:italic;margin-top:4px">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
-        <div class="pdf-meta">
-          <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(c.year.includes(',') ? c.year : 'FY' + c.year)}</div>
+        <div style="font-size:11px;font-style:italic;margin-top:4px;color:#111">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
+        <div class="chk-pdf-meta">
+          <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(yrDisp)}</div>
           <div><strong>TARIKH:</strong> ${escapeHtml(c.tarikh || '—')}</div>
           <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
           <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
           <div style="grid-column:1/-1"><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
         </div>
       </div>
-      <img src="${logoSrc}" alt="SDA Logo" class="pdf-logo" onerror="this.style.display='none'">
+      <img src="SDA-LOGO.png" alt="SDA Logo" class="chk-pdf-logo" onerror="this.style.display='none'">
     </div>
     ${CHK_SECTIONS.map(renderSec).join('')}
-    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px">
+    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
       <div>
-        <div style="font-size:11px;font-weight:800;margin-bottom:4px">SABAH MISSION AUDITOR</div>
+        <div style="font-size:11px;font-weight:800;margin-bottom:4px;color:#111">SABAH MISSION AUDITOR</div>
         ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:58px;display:block;margin-bottom:4px">` : '<div style="height:42px"></div>'}
-        <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(c.tarikh || '—')}</div>
+        <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px;color:#111"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(c.tarikh || '—')}</div>
       </div>
-      <div style="flex:1;font-size:11px">
+      <div style="flex:1;min-width:220px;font-size:11px;color:#111">
         <div style="font-weight:800;margin-bottom:4px">CATATAN:</div>
         <div style="border:1px solid #cbd5e1;border-radius:4px;padding:8px;min-height:48px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
       </div>
-    </div>
-  </body></html>`);
-  w.document.close();
+    </div>`;
+  document.body.classList.add('printing-chk');
+  ov.style.display = 'block';
+  ov.scrollTop = 0;
+}
+function printSavedChecklist(idx) {
+  const item = (S.checklists || [])[idx];
+  if (item) printChecklist(item);
 }
 function renderChecklistSavedList() {
   const host = document.getElementById('chkSavedHost');
@@ -3811,7 +3838,7 @@ function renderChecklistSavedList() {
   }
   host.innerHTML = `<div class="twrap"><table><thead><tr>
     <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
-  </tr></thead><tbody>${list.map(r => `<tr>
+  </tr></thead><tbody>${list.map((r, idx) => `<tr>
     <td style="color:var(--cyan);font-weight:700">${escapeHtml(String(r.year).includes(',') ? r.year : 'FY' + r.year)}</td>
     <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
     <td>${escapeHtml(r.daerah || '—')}</td>
@@ -3819,7 +3846,7 @@ function renderChecklistSavedList() {
     <td style="font-size:11px;color:var(--muted)">${escapeHtml(r.tarikh || '—')}</td>
     <td style="font-weight:700">👤 ${escapeHtml(r.auditor || '—')}</td>
     <td style="font-size:11px;font-weight:700"><span style="color:#34d399">✓${r.ya}</span> · <span style="color:#f87171">✕${r.tidak}</span> · <span style="color:var(--muted)">—${r.na}</span></td>
-    <td><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button></td>
+    <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button></td>
   </tr>`).join('')}</tbody></table></div>`;
 }
 function renderChecklist(m) {
