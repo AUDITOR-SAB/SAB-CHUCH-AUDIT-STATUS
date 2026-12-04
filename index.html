@@ -767,7 +767,7 @@ body.light .dir-wa-btn{color:#15803d}
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span><span>Sabah Map</span>
     </div>
     <div class="sidebar-item" id="navDir" onclick="setView('directory')">
-      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>PIC Directory</span>
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Pastor &amp; Church Treasurer Directory</span>
     </div>
     <div class="sidebar-item" id="navReport" onclick="openReportModal()">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Generate Report</span>
@@ -1732,8 +1732,8 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
-        ${daerPastor && daerPastor.pastor ? `<div class="map-pop-row"><span class="map-pop-lbl">Pastor</span><span class="map-pop-val">${escapeHtml(daerPastor.pastor)}${daerPastor.pastorPhone ? ` (${escapeHtml(daerPastor.pastorPhone)})` : ''}</span></div>` : ''}
-        ${dirEntry && dirEntry.pic ? `<div class="map-pop-row"><span class="map-pop-lbl">Treasurer (PIC)</span><span class="map-pop-val">${escapeHtml(dirEntry.pic)}${dirEntry.phone ? ` · <a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a>` : ''}</span></div>` : ''}
+        ${daerPastor && daerPastor.pastor ? `<div class="map-pop-row"><span class="map-pop-lbl">Pastor</span><span class="map-pop-val">${escapeHtml(daerPastor.pastor)}${daerPastor.pastorPhone ? ` · <a href="tel:${escapeHtml(daerPastor.pastorPhone)}" style="color:var(--sky)">${escapeHtml(daerPastor.pastorPhone)}</a>${waUrl(daerPastor.pastorPhone) ? ` <a href="${waUrl(daerPastor.pastorPhone)}" target="_blank" rel="noopener" style="color:#4ade80;font-weight:800;text-decoration:none" title="Message on WhatsApp">[WA]</a>` : ''}` : ''}</span></div>` : ''}
+        ${dirEntry && dirEntry.pic ? `<div class="map-pop-row"><span class="map-pop-lbl">Treasurer (PIC)</span><span class="map-pop-val">${escapeHtml(dirEntry.pic)}${dirEntry.phone ? ` · <a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a>${waUrl(dirEntry.phone) ? ` <a href="${waUrl(dirEntry.phone)}" target="_blank" rel="noopener" style="color:#4ade80;font-weight:800;text-decoration:none" title="Message on WhatsApp">[WA]</a>` : ''}` : ''}</span></div>` : ''}
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
         ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('church',${row._year||S.year},'${escQ(name)}','${escQ(wil)}')">✏️ Edit Record</button>` : ''}
       </div>
@@ -1763,7 +1763,7 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         ${dirEntry && dirEntry.pastor ? `<div class="map-pop-row"><span class="map-pop-lbl">Pastor</span><span class="map-pop-val">${escapeHtml(dirEntry.pastor)}</span></div>` : ''}
-        ${dirEntry && dirEntry.phone ? `<div class="map-pop-row"><span class="map-pop-lbl">Phone</span><span class="map-pop-val"><a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a></span></div>` : ''}
+        ${dirEntry && dirEntry.phone ? `<div class="map-pop-row"><span class="map-pop-lbl">Phone</span><span class="map-pop-val"><a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a>${waUrl(dirEntry.phone) ? ` <a href="${waUrl(dirEntry.phone)}" target="_blank" rel="noopener" style="color:#4ade80;font-weight:800;text-decoration:none" title="Message on WhatsApp">[WA]</a>` : ''}</span></div>` : ''}
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
         ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('school',${row._year||S.year},'${escQ(name)}','')">✏️ Edit Record</button>` : ''}
       </div>
@@ -3129,16 +3129,17 @@ function renderAuditTrail() {
 
 function waUrl(phone) {
   const digits = String(phone || '').replace(/[^\d]/g, '');
-  if (!digits) return '';
+  if (!digits || digits.length < 7) return '';
   if (digits.startsWith('0')) return 'https://wa.me/6' + digits;
   if (digits.startsWith('60')) return 'https://wa.me/' + digits;
+  if (digits.startsWith('1')) return 'https://wa.me/60' + digits;
   return 'https://wa.me/' + digits;
 }
 function phoneBtns(phone) {
   const p = String(phone || '').trim();
   if (!p) return '<span style="color:var(--muted2);font-size:10px">No phone</span>';
   const wa = waUrl(p);
-  return `<a class="dir-ph-btn" href="tel:${escapeHtml(p)}">📞 ${escapeHtml(p)}</a>${wa ? `<a class="dir-wa-btn" href="${wa}" target="_blank" rel="noopener" title="Chat on WhatsApp">💬 WA</a>` : ''}`;
+  return `<a class="dir-ph-btn" href="tel:${escapeHtml(p)}">📞 ${escapeHtml(p)}</a>${wa ? `<a class="dir-wa-btn" href="${wa}" target="_blank" rel="noopener" title="Message on WhatsApp">💬 WhatsApp</a>` : ''}`;
 }
 function renderDirectory(m) {
   const all = S.directory || [];
@@ -3152,7 +3153,7 @@ function renderDirectory(m) {
   m.innerHTML = `<div class="fade-in">
     <div class="page-header">
       <div class="mode-label lbl-c">📒 Master Contact Directory</div>
-      <h1 class="page-title">SAB Mission <em>PIC &amp; Pastor</em> <span class="ac-blue">Directory</span></h1>
+      <h1 class="page-title"><em>Pastor &amp; Church Treasurer</em> <span class="ac-blue">Directory</span></h1>
       <p class="page-sub">Daerah Pastors, Church &amp; School Treasurers (PIC), and contact numbers</p>
     </div>
     <div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
@@ -3167,7 +3168,7 @@ function renderDirectory(m) {
       <select class="flt" onchange="S.dirDaer=this.value;renderDirectoryList()"><option value="">All Daerah</option>${daers.map(d => `<option value="${escapeHtml(d)}"${S.dirDaer === d ? ' selected' : ''}>${escapeHtml(d)}</option>`).join('')}</select>
       <select class="flt" onchange="S.dirType=this.value;renderDirectoryList()"><option value="">All Types</option><option value="Church"${S.dirType==='Church'?' selected':''}>Church</option><option value="School"${S.dirType==='School'?' selected':''}>School</option></select>
       <div style="display:flex;gap:4px">
-        <button id="dirBtnGrouped" class="flt" style="cursor:pointer" onclick="S.dirLayout='grouped';renderDirectoryList()">📁 By Daerah</button>
+        <button id="dirBtnGrouped" class="flt" style="cursor:pointer" onclick="S.dirLayout='grouped';renderDirectoryList()">📁 By Wilayah</button>
         <button id="dirBtnTable" class="flt" style="cursor:pointer" onclick="S.dirLayout='table';renderDirectoryList()">📋 Table</button>
       </div>
       <button class="add-rec-btn" style="margin-left:auto" onclick="openDirModal('add',0)">+ Add PIC / Pastor</button>
@@ -3210,7 +3211,7 @@ function renderDirectoryList() {
       return `<tr>
         <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
         <td style="font-weight:700">${escapeHtml(r.daerah || '—')}</td>
-        <td><div style="font-weight:700">${escapeHtml(r.pastor || '—')}</div>${r.pastorPhone ? `<div style="font-size:10px;color:var(--muted)">${escapeHtml(r.pastorPhone)}</div>` : ''}</td>
+        <td><div style="font-weight:700">${escapeHtml(r.pastor || '—')}</div>${r.pastorPhone ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${phoneBtns(r.pastorPhone)}</div>` : ''}</td>
         <td><span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? '🏫 School' : '⛪ Church'}</span></td>
         <td style="font-weight:800">${escapeHtml(r.name || '—')}</td>
         <td style="font-weight:700">${escapeHtml(r.pic || '—')}</td>
@@ -3219,54 +3220,61 @@ function renderDirectoryList() {
       </tr>`;
     }).join('')}</tbody></table></div></div>`;
   } else {
-    const groups = new Map();
+    const wilGroups = new Map();
     filt.forEach(r => {
-      const key = (r.daerah || 'Unassigned / Schools').trim();
-      if (!groups.has(key)) groups.set(key, { daerah: key, wilayah: r.wilayah || '', pastor: r.pastor || '', pastorPhone: r.pastorPhone || '', items: [] });
-      const g = groups.get(key);
-      if (!g.wilayah && r.wilayah) g.wilayah = r.wilayah;
-      if (!g.pastor && r.pastor) g.pastor = r.pastor;
-      if (!g.pastorPhone && r.pastorPhone) g.pastorPhone = r.pastorPhone;
-      g.items.push(r);
+      const wKey = (r.wilayah || 'Other / Unassigned').trim();
+      if (!wilGroups.has(wKey)) wilGroups.set(wKey, { wilayah: wKey, daers: new Map(), total: 0 });
+      const wg = wilGroups.get(wKey);
+      wg.total++;
+      const dKey = (r.daerah || 'Unassigned / Schools').trim();
+      if (!wg.daers.has(dKey)) wg.daers.set(dKey, { daerah: dKey, pastor: r.pastor || '', pastorPhone: r.pastorPhone || '', items: [] });
+      const dg = wg.daers.get(dKey);
+      if (!dg.pastor && r.pastor) dg.pastor = r.pastor;
+      if (!dg.pastorPhone && r.pastorPhone) dg.pastorPhone = r.pastorPhone;
+      dg.items.push(r);
     });
-    const sortedGroups = [...groups.values()].sort((a, b) => a.daerah.localeCompare(b.daerah));
-    contentHtml = `<div class="dir-grid">${sortedGroups.map(g => `
+    const sortedWils = [...wilGroups.values()].sort((a, b) => a.wilayah.localeCompare(b.wilayah, undefined, { numeric: true }));
+    contentHtml = `<div class="dir-grid">${sortedWils.map(wg => {
+      const sortedDaers = [...wg.daers.values()].sort((a, b) => a.daerah.localeCompare(b.daerah));
+      return `
       <div class="dir-card">
         <div class="dir-card-hdr">
           <div>
-            <div class="dir-daer-name">📍 ${escapeHtml(g.daerah)}</div>
-            <div style="font-size:10px;color:var(--muted);font-weight:600;margin-top:2px">${g.items.length} entr${g.items.length === 1 ? 'y' : 'ies'}</div>
+            <div class="dir-daer-name">📍 ${escapeHtml(wg.wilayah)}</div>
+            <div style="font-size:10px;color:var(--muted);font-weight:600;margin-top:2px">${sortedDaers.length} Daerah · ${wg.total} entr${wg.total === 1 ? 'y' : 'ies'}</div>
           </div>
-          ${g.wilayah ? `<span class="dir-wil-tag">${escapeHtml(g.wilayah)}</span>` : ''}
+          <span class="dir-wil-tag">${sortedDaers.length} Daerah</span>
         </div>
-        <div class="dir-pastor-bar">
-          <div class="dir-pastor-main">
-            <span class="dir-pastor-lbl">Daerah Pastor</span>
-            <span class="dir-pastor-val">⛪ ${escapeHtml(g.pastor || 'Not Assigned')}</span>
+        ${sortedDaers.map(dg => `
+          <div class="dir-pastor-bar">
+            <div class="dir-pastor-main">
+              <span class="dir-pastor-lbl">Daerah ${escapeHtml(dg.daerah)} · Pastor</span>
+              <span class="dir-pastor-val">⛪ ${escapeHtml(dg.pastor || 'Not Assigned')}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+              ${dg.pastorPhone ? phoneBtns(dg.pastorPhone) : ''}
+              ${dg.daerah !== 'Unassigned / Schools' ? `<button class="tbl-edit-btn" onclick="openPastorModal('${escQ(dg.daerah)}','${escQ(dg.pastor)}','${escQ(dg.pastorPhone)}')" title="Update Pastor for ${escapeHtml(dg.daerah)}">✏️ Pastor</button>` : ''}
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-            ${g.pastorPhone ? phoneBtns(g.pastorPhone) : ''}
-            ${g.daerah !== 'Unassigned / Schools' ? `<button class="tbl-edit-btn" onclick="openPastorModal('${escQ(g.daerah)}','${escQ(g.pastor)}','${escQ(g.pastorPhone)}')" title="Update Pastor for ${escapeHtml(g.daerah)}">✏️ Pastor</button>` : ''}
-          </div>
-        </div>
-        <div class="dir-list">${g.items.map(r => {
-          const isSch = (r.type || '').toLowerCase() === 'school';
-          return `<div class="dir-row">
-            <div style="min-width:0">
-              <div class="dir-fac">
-                <span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? 'School' : 'Church'}</span>
-                <span>${escapeHtml(r.name || '—')}</span>
+          <div class="dir-list">${dg.items.map(r => {
+            const isSch = (r.type || '').toLowerCase() === 'school';
+            return `<div class="dir-row">
+              <div style="min-width:0">
+                <div class="dir-fac">
+                  <span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? 'School' : 'Church'}</span>
+                  <span>${escapeHtml(r.name || '—')}</span>
+                </div>
+                <div class="dir-pic">👤 Treasurer / PIC: <strong>${escapeHtml(r.pic || '—')}</strong></div>
               </div>
-              <div class="dir-pic">👤 Treasurer / PIC: <strong>${escapeHtml(r.pic || '—')}</strong></div>
-            </div>
-            <div class="dir-acts">
-              ${phoneBtns(r.phone)}
-              <button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit PIC">✏️</button>
-            </div>
-          </div>`;
-        }).join('')}</div>
-      </div>
-    `).join('')}</div>`;
+              <div class="dir-acts">
+                ${phoneBtns(r.phone)}
+                <button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit PIC">✏️</button>
+              </div>
+            </div>`;
+          }).join('')}</div>
+        `).join('')}
+      </div>`;
+    }).join('')}</div>`;
   }
   host.innerHTML = contentHtml;
 }
