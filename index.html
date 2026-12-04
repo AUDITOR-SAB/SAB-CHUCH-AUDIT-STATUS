@@ -655,7 +655,36 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 body.light .edit-wrap{background:#fff;color:#0f172a}
 body.light .edit-field input,body.light .edit-field select{background:rgba(15,23,42,.04);color:#0f172a}
 body.light .edit-field select option{background:#fff;color:#0f172a}
-@media(max-width:520px){.edit-grid{grid-template-columns:1fr}}
+.dir-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.dir-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.dir-card-hdr{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.02)}
+.dir-daer-name{font-size:15px;font-weight:800;color:var(--off)}
+.dir-wil-tag{font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;background:rgba(56,189,248,.14);color:var(--sky)}
+.dir-pastor-bar{padding:10px 16px;background:rgba(99,102,241,.08);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dir-pastor-main{display:flex;flex-direction:column;gap:2px}
+.dir-pastor-lbl{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.7px;color:var(--primary2)}
+.dir-pastor-val{font-size:13px;font-weight:800;color:var(--off)}
+.dir-list{display:flex;flex-direction:column;divide-y:1px solid var(--border)}
+.dir-row{padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.dir-row:last-child{border-bottom:none}
+.dir-row:hover{background:rgba(255,255,255,.02)}
+.dir-fac{font-size:12px;font-weight:800;color:var(--off);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dir-type-pill{font-size:9px;font-weight:800;padding:1px 6px;border-radius:6px;text-transform:uppercase}
+.dir-type-ch{background:rgba(56,189,248,.14);color:var(--sky)}
+.dir-type-sch{background:rgba(240,180,41,.16);color:var(--gold)}
+.dir-pic{font-size:11px;font-weight:600;color:var(--muted);margin-top:3px}
+.dir-acts{display:flex;align-items:center;gap:5px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
+.dir-ph-btn{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:rgba(16,185,129,.12);color:#34d399;font-size:10px;font-weight:700;text-decoration:none;border:1px solid rgba(16,185,129,.22);white-space:nowrap}
+.dir-ph-btn:hover{background:rgba(16,185,129,.22)}
+.dir-wa-btn{display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border-radius:6px;background:rgba(34,197,94,.12);color:#4ade80;font-size:10px;font-weight:700;text-decoration:none;border:1px solid rgba(34,197,94,.22)}
+.dir-wa-btn:hover{background:rgba(34,197,94,.22)}
+.dir-setup{background:rgba(99,102,241,.08);border:1px dashed rgba(99,102,241,.4);border-radius:12px;padding:18px;margin-bottom:16px;font-size:12px;line-height:1.6;color:var(--off)}
+body.light .dir-card-hdr{background:rgba(15,23,42,.02)}
+body.light .dir-row:hover{background:rgba(15,23,42,.025)}
+body.light .dir-ph-btn{color:#047857}
+body.light .dir-wa-btn{color:#15803d}
+#dirModal{display:none;position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+@media(max-width:520px){.edit-grid{grid-template-columns:1fr}.dir-grid{grid-template-columns:1fr}}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
 #sabahMap{width:100%;height:calc(100vh - 280px);min-height:480px;background:radial-gradient(circle at center,#0d1630 0%,#050814 70%,#02040a 100%);z-index:1}
 #sabahMap.map-dark-tiles .maplibregl-canvas{filter:invert(100%) hue-rotate(180deg) brightness(95%) contrast(92%)}
@@ -736,6 +765,9 @@ body.light .edit-field select option{background:#fff;color:#0f172a}
     </div>
     <div class="sidebar-item" id="navMap" onclick="setView(S.view==='map'?'dashboard':'map')">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg></span><span>Sabah Map</span>
+    </div>
+    <div class="sidebar-item" id="navDir" onclick="setView('directory')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>PIC Directory</span>
     </div>
     <div class="sidebar-item" id="navReport" onclick="openReportModal()">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Generate Report</span>
@@ -943,6 +975,24 @@ body.light .edit-field select option{background:#fff;color:#0f172a}
   </div>
 </div>
 
+<div id="dirModal">
+  <div class="edit-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h3 id="dirModalTitle" style="font-size:16px;font-weight:800;color:var(--off)">PIC Directory Entry</h3>
+        <div id="dirModalSub" style="font-size:11px;color:var(--muted);font-weight:600;margin-top:2px"></div>
+      </div>
+      <button class="cd-close" onclick="closeDirModal()">✕</button>
+    </div>
+    <div id="dirFormBody" class="edit-grid"></div>
+    <div id="dirErr" style="font-size:11px;color:var(--red);font-weight:700;margin-top:10px;min-height:16px"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button onclick="closeDirModal()" style="padding:8px 14px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--off);font-weight:700;cursor:pointer;font-family:inherit;font-size:11px">Cancel</button>
+      <button id="dirSaveBtn" onclick="saveDirRecord()" class="add-rec-btn" style="padding:8px 18px">💾 Save Directory</button>
+    </div>
+  </div>
+</div>
+
 <div id="accountModal" style="display:none;position:fixed;inset:0;z-index:10060;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px">
   <div class="edit-wrap" style="max-width:400px">
     <div style="display:flex;justify-content:space-between;align-items:center">
@@ -1003,6 +1053,7 @@ const CHURCH_GIDS = { 2023: '0', 2024: '1678278838', 2025: '290369180', 2026: '2
 const SCHOOL_GIDS = { 2023: '0', 2024: '308447492',  2025: '816919702', 2026: '1527293539' };
 const LOCATIONS_GID = '221915443';
 const SCHOOL_LOCATIONS_GID = '990829809';
+const DIRECTORY_GID = '2032259170';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxCupqZraEbcFJmxsazh8p_d6m_S6433s6A9N1lCcEE61zQ86cC3I3UWgW7q76RTFiBWg/exec';
 const YEARS = [2023, 2024, 2025, 2026];
 const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3ee','#f97316','#a3e635','#fb7185','#06b6d4','#84cc16'];
@@ -1010,6 +1061,8 @@ const PAL = ['#3b82f6','#10b981','#f0b429','#ef4444','#8b5cf6','#ec4899','#22d3e
 const S = {
   mode: 'church', view: 'dashboard', year: 2025, selectedYears: [2025],
   cData: {}, sData: {}, locations: [], locIndex: {}, schoolLocations: [], schoolLocIndex: {},
+  directory: [], dirSheetExists: true, dirIndex: { byName: {}, byNameDaer: {}, pastorByDaer: {} },
+  dirSearch: '', dirWil: '', dirDaer: '', dirType: '', dirLayout: 'grouped', _dirCtx: null,
   search: '', fSt: '', fWil: '', fDaer: '', fAud: '',
   page: 1, perPage: 25, sc: -1, sd: 1,
   charts: {}, repCharts: {}, map: null, showChurchesOnMap: true, showSchoolsOnMap: true, _focusTarget: null,
@@ -1028,7 +1081,7 @@ function fetchCSV(id, gid, label, bust) {
       complete: r => {
         const rows = r.data;
         if (!rows.length) { S.debugLog[label] = { error: 'No rows' }; ok([]); return; }
-        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering','latitude','longitude','audited by','auditor'];
+        const KEYWORDS = ['wilayah','daerah','gereja','school','status','bank','fund','balance','type','collection','pic','tithes','tithe','offerings','offering','latitude','longitude','audited by','auditor','pastor','treasurer','phone'];
         let hIdx = -1, bestScore = 0;
         for (let i = 0; i < Math.min(rows.length, 8); i++) {
           const str = rows[i].map(c => (c||'').toString().toLowerCase()).join(' ');
@@ -1045,7 +1098,10 @@ function fetchCSV(id, gid, label, bust) {
         S.debugLog[label].fullFirstRow = rows[hIdx + 1] || null;
         const isChurchSheet = label.startsWith('church');
         const isLocSheet = label === 'locations';
-          const EXPECTED_ORDER = isLocSheet
+        const isDirSheet = label === 'directory';
+          const EXPECTED_ORDER = isDirSheet
+            ? ['wilayah','daerah','gereja','pastor','pastor phone','treasurer','treasurer phone']
+            : isLocSheet
             ? ['wilayah','daerah','gereja','latitude','longitude']
             : isChurchSheet
             ? ['wilayah','daerah','gereja','type','bank record','closing fund bal','tithes','offerings','status','report collection','audited by']
@@ -1160,6 +1216,86 @@ function locateOnMap(gereja, wilayah) {
   setView('map');
 }
 
+function buildDirectoryIndex(rows) {
+  const idx = { byName: {}, byNameDaer: {}, pastorByDaer: {} };
+  (rows || []).forEach(r => {
+    const n = normLocKey(r.name);
+    const d = normLocKey(r.daerah);
+    if (d && r.pastor && !idx.pastorByDaer[d]) {
+      idx.pastorByDaer[d] = { pastor: r.pastor, pastorPhone: r.pastorPhone || '', daerah: r.daerah, wilayah: r.wilayah || '' };
+    }
+    if (n && d && !idx.byNameDaer[n + '|' + d]) idx.byNameDaer[n + '|' + d] = r;
+    if (n && !idx.byName[n]) idx.byName[n] = r;
+  });
+  return idx;
+}
+function findDirectoryEntry(name, daerah) {
+  const n = normLocKey(name), d = normLocKey(daerah);
+  if (!n) return null;
+  return (d && S.dirIndex.byNameDaer[n + '|' + d]) || S.dirIndex.byName[n] || null;
+}
+function findDaerahPastor(daerah) {
+  const d = normLocKey(daerah);
+  return (d && S.dirIndex.pastorByDaer[d]) || null;
+}
+async function loadDirectory(preferScript) {
+  if (!S.user || !S.user.token || !isEditor()) {
+    S.directory = []; S.dirIndex = buildDirectoryIndex([]); return;
+  }
+  let loaded = false;
+  if (!preferScript && DIRECTORY_GID) {
+    try {
+      const raw = await fetchCSV(CHURCH_ID, DIRECTORY_GID, 'directory', S._hardRefresh);
+      if (raw && raw.length) {
+        let lastDaer = '', lastPastor = '', lastPastorPhone = '';
+        S.dirSheetExists = true;
+        S.directory = raw.map((r, i) => {
+          const wil = getVal(r, 'wilayah');
+          const daer = getVal(r, 'daerah');
+          let pastor = String(r['pastor'] || '').trim();
+          let pastorPhone = String(r['pastor phone'] || '').trim();
+          if (daer && daer.toLowerCase() !== lastDaer.toLowerCase()) { lastPastor = ''; lastPastorPhone = ''; }
+          if (daer) lastDaer = daer;
+          if (!pastor) pastor = lastPastor; else lastPastor = pastor;
+          if (!pastorPhone) pastorPhone = lastPastorPhone; else lastPastorPhone = pastorPhone;
+          const name = getVal(r, 'gereja', 'church / school', 'church', 'school');
+          const pic = String(r['treasurer'] || r['treasurer (pic)'] || r['pic'] || '').trim();
+          const phone = String(r['treasurer phone'] || r['phone number'] || r['phone'] || '').trim();
+          const type = getVal(r, 'type') || (/school|sekolah|adventist school|sma|smk|srk|sk /i.test(name) ? 'School' : 'Church');
+          return { _rowNum: i + 2, wilayah: wil, daerah: daer || lastDaer, pastor, pastorPhone, type, name, pic, phone };
+        }).filter(r => r.name || r.pic || r.pastor);
+        loaded = true;
+      }
+    } catch (e) {}
+  }
+  if (!loaded && APPS_SCRIPT_URL) {
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'getDirectory', userId: S.user.userId, token: S.user.token })
+      });
+      const data = await res.json();
+      if (data && data.ok) {
+        S.dirSheetExists = data.sheetExists !== false;
+        S.directory = data.rows || [];
+        loaded = true;
+      }
+    } catch (e) {}
+  }
+  resolveDirectoryTypes();
+  S.dirIndex = buildDirectoryIndex(S.directory);
+}
+function resolveDirectoryTypes() {
+  const schoolNames = new Set();
+  YEARS.forEach(yr => (S.sData[yr] || []).forEach(r => {
+    const n = normLocKey(getVal(r, 'school'));
+    if (n) schoolNames.add(n);
+  }));
+  (S.directory || []).forEach(r => {
+    if (schoolNames.has(normLocKey(r.name))) r.type = 'School';
+  });
+}
+
 async function loadAll() {
   document.getElementById('main').innerHTML = '<div class="center-state"><div class="spin"></div><div>Loading data from Google Sheets…</div></div>';
   const fetches = [
@@ -1169,15 +1305,18 @@ async function loadAll() {
     ]),
     fetchCSV(CHURCH_ID, LOCATIONS_GID, 'locations', true).then(d => { S.locations = d; S.locIndex = buildLocationIndex(d); }).catch(() => { S.locations = []; S.locIndex = { byWil: {}, byName: {} }; }),
     ...(SCHOOL_LOCATIONS_GID ? [fetchCSV(SCHOOL_ID, SCHOOL_LOCATIONS_GID, 'school-locations', true).then(d => { S.schoolLocations = d; S.schoolLocIndex = buildSchoolLocationIndex(d); }).catch(() => { S.schoolLocations = []; S.schoolLocIndex = {}; })] : []),
+    loadDirectory(),
   ];
   await Promise.all(fetches);
+  resolveDirectoryTypes();
+  S.dirIndex = buildDirectoryIndex(S.directory);
   S._hardRefresh = false;
   document.getElementById('reportModal').style.display = 'none';
   document.getElementById('loader').classList.add('hide');
   renderAll();
 }
 
-async function doRefresh() { destroyCharts(); destroyMap(); S.cData = {}; S.sData = {}; S.locations = []; S.locIndex = {}; S._hardRefresh = true; await loadAll(); }
+async function doRefresh() { destroyCharts(); destroyMap(); S.cData = {}; S.sData = {}; S.locations = []; S.locIndex = {}; S.directory = []; S.dirIndex = buildDirectoryIndex([]); S._hardRefresh = true; await loadAll(); }
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -1358,6 +1497,7 @@ function toggleTheme() {
 applySavedTheme();
 
 function setView(v) {
+  if (v === 'directory' && !isEditor()) return;
   S.view = v;
   if (v === 'map' && S.mode !== 'church') S.mode = 'church';
   renderAll();
@@ -1369,11 +1509,13 @@ function renderAll() {
   destroyMap();
   renderYrs();
   applyChartDefaults(isLightTheme());
-  const nd = document.getElementById('navDash'), nm = document.getElementById('navMap');
+  const nd = document.getElementById('navDash'), nm = document.getElementById('navMap'), ndir = document.getElementById('navDir');
   if (nd) nd.classList.toggle('active', S.view === 'dashboard');
   if (nm) nm.classList.toggle('active', S.view === 'map');
+  if (ndir) ndir.classList.toggle('active', S.view === 'directory');
   const m = document.getElementById('main');
   if (S.view === 'map') renderMap(m);
+  else if (S.view === 'directory') renderDirectory(m);
   else S.mode === 'church' ? renderChurch(m) : renderSchool(m);
   document.getElementById('ft').style.display = '';
   document.getElementById('ftT').textContent = new Date().toLocaleString('en-MY');
@@ -1577,6 +1719,9 @@ function initSabahMap(pins, schoolPins = []) {
     const daer = getVal(row, 'daerah') || loc.daerah || '—';
     const yrTxt = row._years && row._years.length > 1 ? `FY${row._years.join(', FY')}` : `FY${row._year}`;
 
+    const dirEntry = isEditor() ? findDirectoryEntry(name, daer) : null;
+    const daerPastor = isEditor() ? ((dirEntry && dirEntry.pastor) ? { pastor: dirEntry.pastor, pastorPhone: dirEntry.pastorPhone } : findDaerahPastor(daer)) : null;
+
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(`
       <div class="map-pop">
         <div class="map-pop-title">${escapeHtml(name)}</div>
@@ -1587,6 +1732,8 @@ function initSabahMap(pins, schoolPins = []) {
         <div class="map-pop-row"><span class="map-pop-lbl">Offerings</span><span class="map-pop-val" style="color:#f472b6">${fRM(getOfferings(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Audited By</span><span class="map-pop-val">${escapeHtml(getAuditor(row) || '—')}</span></div>
+        ${daerPastor && daerPastor.pastor ? `<div class="map-pop-row"><span class="map-pop-lbl">Pastor</span><span class="map-pop-val">${escapeHtml(daerPastor.pastor)}${daerPastor.pastorPhone ? ` (${escapeHtml(daerPastor.pastorPhone)})` : ''}</span></div>` : ''}
+        ${dirEntry && dirEntry.pic ? `<div class="map-pop-row"><span class="map-pop-lbl">Treasurer (PIC)</span><span class="map-pop-val">${escapeHtml(dirEntry.pic)}${dirEntry.phone ? ` · <a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a>` : ''}</span></div>` : ''}
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
         ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('church',${row._year||S.year},'${escQ(name)}','${escQ(wil)}')">✏️ Edit Record</button>` : ''}
       </div>
@@ -1607,13 +1754,16 @@ function initSabahMap(pins, schoolPins = []) {
     elS.style.setProperty('--c', color);
     elS.textContent = '🏫';
     const name = getVal(row, 'school') || loc.school || '—';
+    const dirEntry = isEditor() ? findDirectoryEntry(name, '') : null;
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setHTML(`
       <div class="map-pop">
         <div class="map-pop-title">🏫 ${escapeHtml(name)}</div>
-        <div class="map-pop-sub">FY${row._year} · PIC: ${escapeHtml(getVal(row, 'school pic', 'pic') || '—')}</div>
+        <div class="map-pop-sub">FY${row._year} · PIC: ${escapeHtml((dirEntry && dirEntry.pic) || getVal(row, 'school pic', 'pic') || '—')}</div>
         <div style="margin-bottom:8px">${pill(st)}</div>
         <div class="map-pop-row"><span class="map-pop-lbl">Fund Balance</span><span class="map-pop-val" style="color:var(--gold)">${fRM(getFund(row))}</span></div>
         <div class="map-pop-row"><span class="map-pop-lbl">Bank</span><span class="map-pop-val">${escapeHtml(getBank(row))}</span></div>
+        ${dirEntry && dirEntry.pastor ? `<div class="map-pop-row"><span class="map-pop-lbl">Pastor</span><span class="map-pop-val">${escapeHtml(dirEntry.pastor)}</span></div>` : ''}
+        ${dirEntry && dirEntry.phone ? `<div class="map-pop-row"><span class="map-pop-lbl">Phone</span><span class="map-pop-val"><a href="tel:${escapeHtml(dirEntry.phone)}" style="color:var(--sky)">${escapeHtml(dirEntry.phone)}</a></span></div>` : ''}
         <a class="map-pop-gmap" href="https://www.google.com/maps?q=${loc.lat},${loc.lng}" target="_blank" rel="noopener">🧭 Open in Google Maps</a>
         ${isEditor() ? `<button class="map-pop-gmap" style="width:100%;border:none;cursor:pointer;font-family:inherit;margin-top:5px" onclick="openEditModal('school',${row._year||S.year},'${escQ(name)}','')">✏️ Edit Record</button>` : ''}
       </div>
@@ -2977,13 +3127,242 @@ function renderAuditTrail() {
   </table>`;
 }
 
+function waUrl(phone) {
+  const digits = String(phone || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return 'https://wa.me/6' + digits;
+  if (digits.startsWith('60')) return 'https://wa.me/' + digits;
+  return 'https://wa.me/' + digits;
+}
+function phoneBtns(phone) {
+  const p = String(phone || '').trim();
+  if (!p) return '<span style="color:var(--muted2);font-size:10px">No phone</span>';
+  const wa = waUrl(p);
+  return `<a class="dir-ph-btn" href="tel:${escapeHtml(p)}">📞 ${escapeHtml(p)}</a>${wa ? `<a class="dir-wa-btn" href="${wa}" target="_blank" rel="noopener" title="Chat on WhatsApp">💬 WA</a>` : ''}`;
+}
+function renderDirectory(m) {
+  const all = S.directory || [];
+  const wils = [...new Set(all.map(r => r.wilayah).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const daers = [...new Set(all.filter(r => !S.dirWil || r.wilayah === S.dirWil).map(r => r.daerah).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const uniquePastors = new Set(all.map(r => (r.pastor || '').toLowerCase().trim()).filter(Boolean)).size;
+  const uniqueDaerahs = new Set(all.map(r => (r.daerah || '').toLowerCase().trim()).filter(Boolean)).size;
+  const churchCount = all.filter(r => (r.type || 'Church').toLowerCase() !== 'school').length;
+  const schoolCount = all.filter(r => (r.type || '').toLowerCase() === 'school').length;
+
+  m.innerHTML = `<div class="fade-in">
+    <div class="page-header">
+      <div class="mode-label lbl-c">📒 Master Contact Directory</div>
+      <h1 class="page-title">SAB Mission <em>PIC &amp; Pastor</em> <span class="ac-blue">Directory</span></h1>
+      <p class="page-sub">Daerah Pastors, Church &amp; School Treasurers (PIC), and contact numbers</p>
+    </div>
+    <div class="kpi-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+      <div class="kpi cb"><div class="kpi-top"><span class="kpi-ic">📒</span><span class="kpi-lbl">Total Entries</span></div><div class="kpi-val">${all.length}</div><div class="kpi-meta">${uniqueDaerahs} Daerah covered</div></div>
+      <div class="kpi cs"><div class="kpi-top"><span class="kpi-ic">⛪</span><span class="kpi-lbl">Daerah Pastors</span></div><div class="kpi-val">${uniquePastors}</div><div class="kpi-meta">Unique pastors</div></div>
+      <div class="kpi cg"><div class="kpi-top"><span class="kpi-ic">🏛️</span><span class="kpi-lbl">Churches</span></div><div class="kpi-val">${churchCount}</div><div class="kpi-meta">Church PIC records</div></div>
+      <div class="kpi ca"><div class="kpi-top"><span class="kpi-ic">🏫</span><span class="kpi-lbl">Schools</span></div><div class="kpi-val">${schoolCount}</div><div class="kpi-meta">School PIC records</div></div>
+    </div>
+    <div class="tbl-ctrl" style="margin-bottom:14px">
+      <input class="flt" id="dirSearchInput" style="min-width:220px;flex:1" value="${escapeHtml(S.dirSearch)}" placeholder="🔍 Search Church, School, Daerah, Pastor, PIC or Phone..." oninput="S.dirSearch=this.value;renderDirectoryList()">
+      <select class="flt" onchange="S.dirWil=this.value;S.dirDaer='';renderDirectory(document.getElementById('main'))"><option value="">All Wilayah</option>${wils.map(w => `<option value="${escapeHtml(w)}"${S.dirWil === w ? ' selected' : ''}>${escapeHtml(w)}</option>`).join('')}</select>
+      <select class="flt" onchange="S.dirDaer=this.value;renderDirectoryList()"><option value="">All Daerah</option>${daers.map(d => `<option value="${escapeHtml(d)}"${S.dirDaer === d ? ' selected' : ''}>${escapeHtml(d)}</option>`).join('')}</select>
+      <select class="flt" onchange="S.dirType=this.value;renderDirectoryList()"><option value="">All Types</option><option value="Church"${S.dirType==='Church'?' selected':''}>Church</option><option value="School"${S.dirType==='School'?' selected':''}>School</option></select>
+      <div style="display:flex;gap:4px">
+        <button id="dirBtnGrouped" class="flt" style="cursor:pointer" onclick="S.dirLayout='grouped';renderDirectoryList()">📁 By Daerah</button>
+        <button id="dirBtnTable" class="flt" style="cursor:pointer" onclick="S.dirLayout='table';renderDirectoryList()">📋 Table</button>
+      </div>
+      <button class="add-rec-btn" style="margin-left:auto" onclick="openDirModal('add',0)">+ Add PIC / Pastor</button>
+    </div>
+    <div id="dirContent"></div>
+  </div>`;
+  renderDirectoryList();
+}
+function renderDirectoryList() {
+  const host = document.getElementById('dirContent');
+  if (!host) return;
+  const bg = document.getElementById('dirBtnGrouped'), bt = document.getElementById('dirBtnTable');
+  if (bg) { bg.style.background = S.dirLayout==='grouped'?'var(--primary)':''; bg.style.color = S.dirLayout==='grouped'?'#fff':''; bg.style.borderColor = S.dirLayout==='grouped'?'var(--primary)':''; }
+  if (bt) { bt.style.background = S.dirLayout==='table'?'var(--primary)':''; bt.style.color = S.dirLayout==='table'?'#fff':''; bt.style.borderColor = S.dirLayout==='table'?'var(--primary)':''; }
+
+  const all = S.directory || [];
+  let filt = all;
+  if (S.dirWil) filt = filt.filter(r => r.wilayah === S.dirWil);
+  if (S.dirDaer) filt = filt.filter(r => r.daerah === S.dirDaer);
+  if (S.dirType) filt = filt.filter(r => (r.type || 'Church').toLowerCase() === S.dirType.toLowerCase());
+  if (S.dirSearch) {
+    const q = S.dirSearch.toLowerCase().trim();
+    filt = filt.filter(r => `${r.wilayah} ${r.daerah} ${r.pastor} ${r.pastorPhone} ${r.type} ${r.name} ${r.pic} ${r.phone}`.toLowerCase().includes(q));
+  }
+
+  let contentHtml = '';
+  if (!S.dirSheetExists && !all.length) {
+    contentHtml = `<div class="dir-setup">
+      <div style="font-size:14px;font-weight:800;margin-bottom:6px">📒 Set up your Directory tab in Google Sheets</div>
+      <div>Add a new tab named <strong>Directoty</strong> (or <strong>Directory</strong>) in your Church Google Sheet with these columns (or click <strong>+ Add PIC / Pastor</strong> above to create it automatically):</div>
+      <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,.2);font-family:monospace;font-size:11px">WILAYAH | DAERAH | GEREJA | PASTOR | PASTOR PHONE | TREASURER | TREASURER PHONE</div>
+    </div>`;
+  } else if (!filt.length) {
+    contentHtml = `<div class="card" style="padding:36px;text-align:center;color:var(--muted);font-weight:600">${all.length ? 'No matching directory entries found.' : 'Directory tab is empty. Click "+ Add PIC / Pastor" to add the first entry.'}</div>`;
+  } else if (S.dirLayout === 'table') {
+    contentHtml = `<div class="card" style="padding:0;overflow:hidden"><div class="twrap"><table><thead><tr>
+      <th>Wilayah</th><th>Daerah</th><th>Pastor</th><th>Type</th><th>Church / School</th><th>Treasurer (PIC)</th><th>Phone</th><th></th>
+    </tr></thead><tbody>${filt.map(r => {
+      const isSch = (r.type || '').toLowerCase() === 'school';
+      return `<tr>
+        <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
+        <td style="font-weight:700">${escapeHtml(r.daerah || '—')}</td>
+        <td><div style="font-weight:700">${escapeHtml(r.pastor || '—')}</div>${r.pastorPhone ? `<div style="font-size:10px;color:var(--muted)">${escapeHtml(r.pastorPhone)}</div>` : ''}</td>
+        <td><span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? '🏫 School' : '⛪ Church'}</span></td>
+        <td style="font-weight:800">${escapeHtml(r.name || '—')}</td>
+        <td style="font-weight:700">${escapeHtml(r.pic || '—')}</td>
+        <td><div style="display:flex;gap:4px;flex-wrap:wrap">${phoneBtns(r.phone)}</div></td>
+        <td><button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button></td>
+      </tr>`;
+    }).join('')}</tbody></table></div></div>`;
+  } else {
+    const groups = new Map();
+    filt.forEach(r => {
+      const key = (r.daerah || 'Unassigned / Schools').trim();
+      if (!groups.has(key)) groups.set(key, { daerah: key, wilayah: r.wilayah || '', pastor: r.pastor || '', pastorPhone: r.pastorPhone || '', items: [] });
+      const g = groups.get(key);
+      if (!g.wilayah && r.wilayah) g.wilayah = r.wilayah;
+      if (!g.pastor && r.pastor) g.pastor = r.pastor;
+      if (!g.pastorPhone && r.pastorPhone) g.pastorPhone = r.pastorPhone;
+      g.items.push(r);
+    });
+    const sortedGroups = [...groups.values()].sort((a, b) => a.daerah.localeCompare(b.daerah));
+    contentHtml = `<div class="dir-grid">${sortedGroups.map(g => `
+      <div class="dir-card">
+        <div class="dir-card-hdr">
+          <div>
+            <div class="dir-daer-name">📍 ${escapeHtml(g.daerah)}</div>
+            <div style="font-size:10px;color:var(--muted);font-weight:600;margin-top:2px">${g.items.length} entr${g.items.length === 1 ? 'y' : 'ies'}</div>
+          </div>
+          ${g.wilayah ? `<span class="dir-wil-tag">${escapeHtml(g.wilayah)}</span>` : ''}
+        </div>
+        <div class="dir-pastor-bar">
+          <div class="dir-pastor-main">
+            <span class="dir-pastor-lbl">Daerah Pastor</span>
+            <span class="dir-pastor-val">⛪ ${escapeHtml(g.pastor || 'Not Assigned')}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+            ${g.pastorPhone ? phoneBtns(g.pastorPhone) : ''}
+            ${g.daerah !== 'Unassigned / Schools' ? `<button class="tbl-edit-btn" onclick="openPastorModal('${escQ(g.daerah)}','${escQ(g.pastor)}','${escQ(g.pastorPhone)}')" title="Update Pastor for ${escapeHtml(g.daerah)}">✏️ Pastor</button>` : ''}
+          </div>
+        </div>
+        <div class="dir-list">${g.items.map(r => {
+          const isSch = (r.type || '').toLowerCase() === 'school';
+          return `<div class="dir-row">
+            <div style="min-width:0">
+              <div class="dir-fac">
+                <span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? 'School' : 'Church'}</span>
+                <span>${escapeHtml(r.name || '—')}</span>
+              </div>
+              <div class="dir-pic">👤 Treasurer / PIC: <strong>${escapeHtml(r.pic || '—')}</strong></div>
+            </div>
+            <div class="dir-acts">
+              ${phoneBtns(r.phone)}
+              <button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit PIC">✏️</button>
+            </div>
+          </div>`;
+        }).join('')}</div>
+      </div>
+    `).join('')}</div>`;
+  }
+  host.innerHTML = contentHtml;
+}
+
+function openDirModal(mode, rowNum) {
+  const row = mode === 'edit' ? (S.directory || []).find(r => r._rowNum === rowNum) : null;
+  S._dirCtx = { action: mode === 'edit' ? 'updateDirectory' : 'addDirectory', rowNum: row ? row._rowNum : 0, matchName: row ? row.name : '', matchDaerah: row ? row.daerah : '' };
+  document.getElementById('dirModalTitle').textContent = mode === 'edit' ? '✏️ Edit PIC Directory Entry' : '➕ Add PIC / Pastor Entry';
+  document.getElementById('dirModalSub').textContent = mode === 'edit' ? `${row?.name || ''} · ${row?.daerah || ''}` : 'Adds to Directory tab in Google Sheet';
+  document.getElementById('dirErr').textContent = '';
+  const tVal = (row?.type || 'Church').toLowerCase() === 'school' ? 'School' : 'Church';
+  document.getElementById('dirFormBody').innerHTML = `
+    <div class="edit-field"><label>Wilayah</label><input id="dfWil" value="${escapeHtml(row?.wilayah || '')}" placeholder="e.g. Wilayah 1"></div>
+    <div class="edit-field"><label>Daerah</label><input id="dfDaer" value="${escapeHtml(row?.daerah || '')}" placeholder="e.g. Gaur"></div>
+    <div class="edit-field"><label>Daerah Pastor</label><input id="dfPastor" value="${escapeHtml(row?.pastor || '')}" placeholder="Pastor Name"></div>
+    <div class="edit-field"><label>Pastor Phone</label><input id="dfPastorPhone" value="${escapeHtml(row?.pastorPhone || '')}" placeholder="e.g. 012-3456789"></div>
+    <div class="edit-field"><label>Facility Type</label><select id="dfType"><option value="Church"${tVal==='Church'?' selected':''}>Church</option><option value="School"${tVal==='School'?' selected':''}>School</option></select></div>
+    <div class="edit-field"><label>Church / School Name</label><input id="dfName" value="${escapeHtml(row?.name || '')}" placeholder="Church or School name"></div>
+    <div class="edit-field"><label>Treasurer / PIC Name</label><input id="dfPic" value="${escapeHtml(row?.pic || '')}" placeholder="Treasurer / PIC name"></div>
+    <div class="edit-field"><label>PIC Phone Number</label><input id="dfPhone" value="${escapeHtml(row?.phone || '')}" placeholder="e.g. 013-8889999"></div>`;
+  document.getElementById('dirModal').style.display = 'flex';
+}
+function openPastorModal(daerah, pastor, pastorPhone) {
+  S._dirCtx = { action: 'updateDaerahPastor', daerah };
+  document.getElementById('dirModalTitle').textContent = `⛪ Change Daerah Pastor`;
+  document.getElementById('dirModalSub').textContent = `Updates Pastor for all churches under Daerah ${daerah}`;
+  document.getElementById('dirErr').textContent = '';
+  document.getElementById('dirFormBody').innerHTML = `
+    <div class="edit-field full"><label>Daerah</label><input value="${escapeHtml(daerah)}" disabled></div>
+    <div class="edit-field"><label>Pastor Name</label><input id="dfPastor" value="${escapeHtml(pastor || '')}" placeholder="New Pastor Name"></div>
+    <div class="edit-field"><label>Pastor Phone</label><input id="dfPastorPhone" value="${escapeHtml(pastorPhone || '')}" placeholder="e.g. 012-3456789"></div>`;
+  document.getElementById('dirModal').style.display = 'flex';
+}
+function closeDirModal() { document.getElementById('dirModal').style.display = 'none'; }
+async function saveDirRecord() {
+  const errEl = document.getElementById('dirErr');
+  const btn = document.getElementById('dirSaveBtn');
+  if (!APPS_SCRIPT_URL) { errEl.textContent = 'Apps Script URL is not configured.'; return; }
+  if (!S.user || !S.user.token) { errEl.textContent = 'Please sign in first.'; return; }
+  const ctx = S._dirCtx;
+  if (!ctx) return;
+
+  let payload = {};
+  if (ctx.action === 'updateDaerahPastor') {
+    const pastor = document.getElementById('dfPastor').value.trim();
+    const pastorPhone = document.getElementById('dfPastorPhone').value.trim();
+    if (!pastor) { errEl.textContent = 'Pastor name is required.'; return; }
+    payload = { action: 'updateDaerahPastor', userId: S.user.userId, token: S.user.token, daerah: ctx.daerah, pastor, pastorPhone };
+  } else {
+    const name = document.getElementById('dfName').value.trim();
+    const pic = document.getElementById('dfPic').value.trim();
+    if (!name && !pic) { errEl.textContent = 'Church/School name or Treasurer (PIC) is required.'; return; }
+    payload = {
+      action: ctx.action,
+      userId: S.user.userId,
+      token: S.user.token,
+      rowNum: ctx.rowNum,
+      matchName: ctx.matchName,
+      matchDaerah: ctx.matchDaerah,
+      fields: {
+        wilayah: document.getElementById('dfWil').value.trim(),
+        daerah: document.getElementById('dfDaer').value.trim(),
+        pastor: document.getElementById('dfPastor').value.trim(),
+        pastorPhone: document.getElementById('dfPastorPhone').value.trim(),
+        type: document.getElementById('dfType').value,
+        name,
+        pic,
+        phone: document.getElementById('dfPhone').value.trim(),
+      }
+    };
+  }
+
+  btn.disabled = true; btn.textContent = 'Saving…'; errEl.textContent = '';
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Failed to save directory');
+    closeDirModal();
+    await loadDirectory(true);
+    renderAll();
+  } catch (e) {
+    errEl.textContent = e.message || 'Failed to save';
+  } finally {
+    btn.disabled = false; btn.textContent = '💾 Save Directory';
+  }
+}
+
 function isEditor() { return Boolean(S.user && S.user.role !== 'viewer'); }
 function updateUserBadge() {
   const b = document.getElementById('userBadge');
+  const ndir = document.getElementById('navDir');
   const nr = document.getElementById('navReport');
   const na = document.getElementById('navAudit');
   const nd = document.getElementById('navDebug');
   const ed = isEditor();
+  if (ndir) ndir.style.display = ed ? '' : 'none';
   if (nr) nr.style.display = ed ? '' : 'none';
   if (na) na.style.display = ed ? '' : 'none';
   if (nd) nd.style.display = ed ? '' : 'none';
@@ -3045,6 +3424,9 @@ function doLogout() {
   if (!confirm('Sign out of SAB Mission Audit?')) return;
   closeAccountModal();
   S.user = null;
+  S.view = 'dashboard';
+  S.directory = [];
+  S.dirIndex = buildDirectoryIndex([]);
   localStorage.removeItem('sab_user');
   localStorage.removeItem('sab_name');
   localStorage.removeItem('sab_role');
