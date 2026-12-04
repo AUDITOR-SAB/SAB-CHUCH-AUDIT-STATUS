@@ -3751,23 +3751,36 @@ function printChecklist() {
       </tbody>
     </table>`;
 
+  const logoSrc = new URL('SDA-LOGO.png', window.location.href).href;
   const w = window.open('', '_blank', 'width=900,height=720');
   if (!w) { alert('Please allow popups to print the checklist.'); return; }
   w.document.write(`<!DOCTYPE html><html><head><title>Audit Checklist - ${escapeHtml(c.gereja || 'Church')}</title>
-    <style>body{font-family:Arial,sans-serif;color:#111;margin:24px 32px}@media print{body{margin:12px 18px}.no-print{display:none}}</style></head><body>
+    <style>
+      @page{size:A4 portrait;margin:12mm 14mm}
+      body{font-family:Arial,sans-serif;color:#111;margin:20px 28px}
+      .pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:10px;margin-bottom:12px}
+      .pdf-logo{height:14.28vh;min-height:72px;max-height:115px;width:auto;object-fit:contain;display:block;flex-shrink:0}
+      .pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px}
+      @media print{
+        body{margin:0}
+        .no-print{display:none}
+        .pdf-logo{height:calc(297mm / 7);max-height:none;min-height:0}
+      }
+    </style></head><body>
     <div class="no-print" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:7px 14px;font-weight:700;cursor:pointer">🖨️ Print / Save PDF</button></div>
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:12px">
-      <div>
+    <div class="pdf-hdr">
+      <div style="flex:1">
         <div style="font-size:20px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist<br>Mission of Sabah</div>
         <div style="font-size:11px;font-style:italic;margin-top:4px">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
+        <div class="pdf-meta">
+          <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(c.year.includes(',') ? c.year : 'FY' + c.year)}</div>
+          <div><strong>TARIKH:</strong> ${escapeHtml(c.tarikh || '—')}</div>
+          <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
+          <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
+          <div style="grid-column:1/-1"><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
+        </div>
       </div>
-      <div style="text-align:right;font-size:11px;line-height:1.6">
-        <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(c.year.includes(',') ? c.year : 'FY' + c.year)}</div>
-        <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
-        <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
-        <div><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
-        <div><strong>TARIKH:</strong> ${escapeHtml(c.tarikh || '—')}</div>
-      </div>
+      <img src="${logoSrc}" alt="SDA Logo" class="pdf-logo" onerror="this.style.display='none'">
     </div>
     ${CHK_SECTIONS.map(renderSec).join('')}
     <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px">
