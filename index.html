@@ -692,6 +692,34 @@ body.light .dir-row{border-bottom-color:rgba(15,23,42,.05)}
 body.light .dir-row:hover{background:rgba(15,23,42,.02)}
 body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:rgba(21,128,61,.2)}
 #dirModal{display:none;position:fixed;inset:0;z-index:10055;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px}
+.chk-card{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.chk-sec-hdr{padding:12px 20px;background:rgba(99,102,241,.08);border-bottom:1px solid var(--border);font-size:12px;font-weight:800;letter-spacing:.6px;color:var(--primary2);text-transform:uppercase;display:flex;align-items:center;justify-content:space-between}
+.chk-grp{padding:16px 20px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1.35fr 1fr;gap:16px;align-items:start}
+.chk-grp:last-child{border-bottom:none}
+.chk-grp-title{font-size:12.5px;font-weight:800;color:var(--off);margin-bottom:10px;letter-spacing:.2px}
+.chk-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.06)}
+.chk-item:last-child{border-bottom:none}
+.chk-item-lbl{font-size:12px;font-weight:600;color:var(--off);line-height:1.35}
+.chk-btns{display:flex;gap:4px;flex-shrink:0}
+.chk-opt{padding:4px 9px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer;transition:all .12s}
+.chk-opt:hover{border-color:var(--off);color:var(--off)}
+.chk-opt.on-ya{background:rgba(16,185,129,.18);border-color:#10b981;color:#34d399}
+.chk-opt.on-tidak{background:rgba(239,68,68,.18);border-color:#ef4444;color:#f87171}
+.chk-opt.on-na{background:rgba(148,163,184,.2);border-color:#94a3b8;color:var(--off)}
+.chk-rem-box{display:flex;flex-direction:column;gap:5px}
+.chk-rem-box label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.chk-rem-box textarea,.chk-notes{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);color:var(--off);font-family:inherit;font-size:12px;resize:vertical;outline:none;line-height:1.45}
+.chk-rem-box textarea:focus,.chk-notes:focus{border-color:var(--primary)}
+.chk-sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 20px}
+.chk-sig-wrap{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:14px}
+.chk-sig-canvas{width:100%;height:105px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
+.chk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:16px}
+.chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
+body.light .chk-item{border-bottom-color:rgba(15,23,42,.07)}
+body.light .chk-rem-box textarea,body.light .chk-notes{background:#f8fafc;color:#0f172a}
+body.light .chk-opt.on-ya{color:#047857}
+body.light .chk-opt.on-tidak{color:#b91c1c}
+@media(max-width:820px){.chk-grp{grid-template-columns:1fr}.chk-sign-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.dir-row{grid-template-columns:1fr;gap:6px;padding:12px 16px}.dir-acts{justify-content:flex-start}}
 @media(max-width:520px){.edit-grid{grid-template-columns:1fr}}
 @keyframes bulbPulse{0%,100%{transform:scale(.85);opacity:.28}50%{transform:scale(1.35);opacity:.65}}
@@ -777,6 +805,9 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
     </div>
     <div class="sidebar-item" id="navDir" onclick="setView('directory')">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Pastor &amp; Church Treasurer Directory</span>
+    </div>
+    <div class="sidebar-item" id="navChecklist" onclick="setView('checklist')">
+      <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span>Audit Checklist</span>
     </div>
     <div class="sidebar-item" id="navReport" onclick="openReportModal()">
       <span class="icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg></span><span>Generate Report</span>
@@ -1506,9 +1537,10 @@ function toggleTheme() {
 applySavedTheme();
 
 function setView(v) {
-  if (v === 'directory' && !isEditor()) return;
+  if ((v === 'directory' || v === 'checklist') && !isEditor()) return;
   S.view = v;
   if (v === 'map' && S.mode !== 'church') S.mode = 'church';
+  if (v === 'checklist' && !S._chkLoaded) loadChecklists();
   renderAll();
 }
 function renderAll() {
@@ -1518,13 +1550,15 @@ function renderAll() {
   destroyMap();
   renderYrs();
   applyChartDefaults(isLightTheme());
-  const nd = document.getElementById('navDash'), nm = document.getElementById('navMap'), ndir = document.getElementById('navDir');
+  const nd = document.getElementById('navDash'), nm = document.getElementById('navMap'), ndir = document.getElementById('navDir'), nchk = document.getElementById('navChecklist');
   if (nd) nd.classList.toggle('active', S.view === 'dashboard');
   if (nm) nm.classList.toggle('active', S.view === 'map');
   if (ndir) ndir.classList.toggle('active', S.view === 'directory');
+  if (nchk) nchk.classList.toggle('active', S.view === 'checklist');
   const m = document.getElementById('main');
   if (S.view === 'map') renderMap(m);
   else if (S.view === 'directory') renderDirectory(m);
+  else if (S.view === 'checklist') renderChecklist(m);
   else S.mode === 'church' ? renderChurch(m) : renderSchool(m);
   document.getElementById('ft').style.display = '';
   document.getElementById('ftT').textContent = new Date().toLocaleString('en-MY');
@@ -3146,7 +3180,7 @@ function waUrl(phone) {
 }
 function phoneBtns(phone) {
   const p = String(phone || '').trim();
-  if (!p) return '<span style="color:var(--muted2);font-size:11px">—</span>';
+  if (!p) return '<span style="color:var(--muted2);font-size:11px">No Data</span>';
   const wa = waUrl(p);
   return `<a class="dir-ph-link" href="tel:${escapeHtml(p)}" title="Call">${escapeHtml(p)}</a>${wa ? `<a class="dir-wa-btn" href="${wa}" target="_blank" rel="noopener" title="Message on WhatsApp">💬 WhatsApp</a>` : ''}`;
 }
@@ -3228,7 +3262,7 @@ function renderDirectoryList() {
         <td><div style="font-weight:700">${escapeHtml(r.pastor || '—')}</div>${r.pastorPhone ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px">${phoneBtns(r.pastorPhone)}</div>` : ''}</td>
         <td><span class="dir-type-pill ${isSch ? 'dir-type-sch' : 'dir-type-ch'}">${isSch ? '🏫 School' : '⛪ Church'}</span></td>
         <td style="font-weight:800">${escapeHtml(r.name || '—')}</td>
-        <td style="font-weight:700">${escapeHtml(r.pic || '—')}</td>
+        <td style="font-weight:700">${r.pic ? escapeHtml(r.pic) : '<span style="color:var(--muted2)">No Data</span>'}</td>
         <td><div style="display:flex;gap:4px;flex-wrap:wrap">${phoneBtns(r.phone)}</div></td>
         <td><button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button></td>
       </tr>`;
@@ -3281,7 +3315,7 @@ function renderDirectoryList() {
                   <span>${escapeHtml(r.name || '—')}</span>
                   ${isSch ? '<span class="dir-type-pill dir-type-sch">School</span>' : ''}
                 </div>
-                <div class="dir-pic">${r.pic ? `<strong>${escapeHtml(r.pic)}</strong>` : '<span style="color:var(--muted2)">No Treasurer</span>'}</div>
+                <div class="dir-pic">${r.pic ? `<strong>${escapeHtml(r.pic)}</strong>` : '<span style="color:var(--muted2)">No Data</span>'}</div>
                 <div class="dir-acts">
                   ${phoneBtns(r.phone)}
                   <button class="dir-icon-edit" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button>
@@ -3379,15 +3413,490 @@ async function saveDirRecord() {
   }
 }
 
+const CHK_SECTIONS = [
+  {
+    id: 'A',
+    title: 'BAHAGIAN A – DOKUMEN SOKONGAN',
+    groups: [
+      { id: 'a1', title: 'BUKU CATATAN KUTIPAN MINGGUAN', items: [
+        { id: 'a1_1', label: 'Ditandatangani Bendahari?' },
+        { id: 'a1_2', label: 'Ditandatangani 1 - 2 orang Saksi?' },
+      ]},
+      { id: 'a2', title: 'RESIT KUTIPAN (RESIT KECIL)', items: [
+        { id: 'a2_1', label: 'Buku Resit Persepuluhan & Persembahan Disertakan?' },
+        { id: 'a2_2', label: 'Salinan Resit Lengkap?' },
+        { id: 'a2_3', label: 'Jumlah Sepadan Dengan Catatan?' },
+      ]},
+      { id: 'a3', title: 'BUKU LAPORAN BENDAHARI (RESIT BESAR)', items: [
+        { id: 'a3_1', label: 'Buku Persepuluhan & Persembahan Disertakan?' },
+        { id: 'a3_2', label: 'Salinan Lengkap?' },
+      ]},
+      { id: 'a4', title: 'PENYATA BANK / FD', items: [
+        { id: 'a4_1', label: 'Ada Akaun Bank Gereja?' },
+        { id: 'a4_2', label: 'Akaun Bank Gereja Aktif?' },
+        { id: 'a4_3', label: 'Penyata Bank/Simpanan Tetap Jan - Dis Disertakan?' },
+      ]},
+      { id: 'a5', title: 'PERBELANJAAN', items: [
+        { id: 'a5_1', label: 'Payment Voucher Digunakan?' },
+        { id: 'a5_2', label: 'Payment Voucher Ditandatangani?' },
+        { id: 'a5_3', label: 'Resit / Bil / Sokongan Dilampirkan?' },
+      ]},
+    ]
+  },
+  {
+    id: 'B',
+    title: 'BAHAGIAN B – LAPORAN KEWANGAN',
+    groups: [
+      { id: 'b1', title: 'PENYATA KEWANGAN', items: [
+        { id: 'b1_1', label: 'Penyata Pendapatan & Perbelanjaan Disediakan?' },
+        { id: 'b1_2', label: 'Catatan Bulanan?' },
+        { id: 'b1_3', label: 'Baki Awal & Akhir Jelas?' },
+      ]},
+      { id: 'b2', title: 'FAIL & DOKUMEN', items: [
+        { id: 'b2_1', label: 'Dokumen Tersusun?' },
+        { id: 'b2_2', label: 'Lain-Lain' },
+      ]},
+    ]
+  }
+];
+const CHK_TOTAL_ITEMS = CHK_SECTIONS.reduce((n, s) => n + s.groups.reduce((m, g) => m + g.items.length, 0), 0);
+
+function chkTodayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function ensureChkState() {
+  if (!S.chk) {
+    S.chk = {
+      year: String(S.year || 2025), wilayah: '', daerah: '', gereja: '',
+      tarikh: chkTodayStr(), auditor: S.user ? S.user.name : 'Keith',
+      bendahariNama: '', bendahariTel: '', catatan: '',
+      items: {}, remarks: {}, sigBendahari: '', sigAuditor: '',
+      statusMsg: '', isDirty: false
+    };
+  }
+  return S.chk;
+}
+function chkDraftKey(yr, wil, ger) {
+  return `sab_chk_draft_${yr}|${(wil||'').toLowerCase()}|${(ger||'').toLowerCase()}`;
+}
+function saveChkDraft() {
+  const c = ensureChkState();
+  if (!c.gereja) return;
+  c.isDirty = true;
+  c.statusMsg = '💾 Draft saved locally (offline-safe)';
+  try {
+    localStorage.setItem(chkDraftKey(c.year, c.wilayah, c.gereja), JSON.stringify({
+      tarikh: c.tarikh, auditor: c.auditor, bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
+      catatan: c.catatan, items: c.items, remarks: c.remarks,
+      sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor, savedAt: Date.now()
+    }));
+  } catch (e) {}
+  updateChkStatusUI();
+}
+function updateChkStatusUI() {
+  const c = ensureChkState();
+  const st = document.getElementById('chkStatusPill');
+  const pr = document.getElementById('chkProgPill');
+  let ya = 0, tidak = 0, na = 0;
+  Object.values(c.items || {}).forEach(v => { if (v === 'Ya') ya++; else if (v === 'Tidak') tidak++; else if (v === 'NA') na++; });
+  const done = ya + tidak + na;
+  if (pr) pr.textContent = `${done}/${CHK_TOTAL_ITEMS} Checked (✓${ya} · ✕${tidak} · —${na})`;
+  if (st) st.textContent = c.statusMsg || (c.gereja ? 'Ready' : 'Select a church to begin');
+}
+async function loadChecklists() {
+  if (!APPS_SCRIPT_URL || !S.user || !S.user.token || !isEditor()) return;
+  S._chkLoading = true;
+  if (S.view === 'checklist') renderChecklistSavedList();
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'getChecklists', userId: S.user.userId, token: S.user.token })
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      S.checklists = data.checklists || [];
+      S._chkLoaded = true;
+    }
+  } catch (e) {}
+  S._chkLoading = false;
+  if (S.view === 'checklist') renderChecklistSavedList();
+}
+function loadChkForChurch(yr, wil, daer, ger) {
+  const c = ensureChkState();
+  c.year = String(yr || S.year || 2025);
+  c.wilayah = wil || '';
+  c.daerah = daer || '';
+  c.gereja = ger || '';
+  c.items = {}; c.remarks = {}; c.catatan = ''; c.sigBendahari = ''; c.sigAuditor = '';
+  c.tarikh = chkTodayStr();
+  c.auditor = S.user ? S.user.name : 'Keith';
+  c.bendahariNama = ''; c.bendahariTel = ''; c.isDirty = false; c.statusMsg = '';
+
+  if (ger) {
+    // Auto-fill Bendahari from Directory
+    const dir = findDirectoryEntry(ger, daer);
+    if (dir) {
+      if (dir.pic) c.bendahariNama = dir.pic;
+      if (dir.phone) c.bendahariTel = dir.phone;
+    }
+    // Check cloud saved checklist
+    const saved = (S.checklists || []).find(r =>
+      String(r.year) === c.year &&
+      r.gereja.toLowerCase() === ger.toLowerCase() &&
+      (!wil || r.wilayah.toLowerCase() === wil.toLowerCase())
+    );
+    if (saved) {
+      c.tarikh = saved.tarikh || c.tarikh;
+      c.auditor = saved.auditor || c.auditor;
+      c.bendahariNama = saved.bendahariNama || c.bendahariNama;
+      c.bendahariTel = saved.bendahariTel || c.bendahariTel;
+      c.catatan = saved.catatan || '';
+      c.items = Object.assign({}, saved.items || {});
+      c.remarks = Object.assign({}, saved.remarks || {});
+      c.sigBendahari = saved.sigBendahari || '';
+      c.sigAuditor = saved.sigAuditor || '';
+      c.statusMsg = `☁️ Loaded saved checklist (${saved.timestamp || 'Google Sheet'})`;
+    }
+    // Check local offline draft (overrides if present)
+    try {
+      const raw = localStorage.getItem(chkDraftKey(c.year, c.wilayah, c.gereja));
+      if (raw) {
+        const dr = JSON.parse(raw);
+        c.tarikh = dr.tarikh || c.tarikh;
+        c.auditor = dr.auditor || c.auditor;
+        c.bendahariNama = dr.bendahariNama ?? c.bendahariNama;
+        c.bendahariTel = dr.bendahariTel ?? c.bendahariTel;
+        c.catatan = dr.catatan ?? c.catatan;
+        c.items = Object.assign({}, dr.items || {});
+        c.remarks = Object.assign({}, dr.remarks || {});
+        c.sigBendahari = dr.sigBendahari || c.sigBendahari;
+        c.sigAuditor = dr.sigAuditor || c.sigAuditor;
+        c.isDirty = true;
+        c.statusMsg = '💾 Local unsaved draft restored';
+      }
+    } catch (e) {}
+  }
+  renderChecklist(document.getElementById('main'));
+}
+function setChkItem(itemId, val) {
+  const c = ensureChkState();
+  c.items[itemId] = c.items[itemId] === val ? '' : val;
+  saveChkDraft();
+  ['Ya', 'Tidak', 'NA'].forEach(v => {
+    const b = document.getElementById(`chk_${itemId}_${v}`);
+    if (!b) return;
+    b.classList.remove('on-ya', 'on-tidak', 'on-na');
+    if (c.items[itemId] === v) b.classList.add(v === 'Ya' ? 'on-ya' : v === 'Tidak' ? 'on-tidak' : 'on-na');
+  });
+}
+function setChkRemark(grpId, val) {
+  const c = ensureChkState();
+  c.remarks[grpId] = val;
+  saveChkDraft();
+}
+function initSigPad(canvasId, fieldKey) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const c = ensureChkState();
+  if (c[fieldKey]) {
+    const img = new Image();
+    img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+    img.src = c[fieldKey];
+  }
+  let drawing = false;
+  const getPos = e => {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: (t.clientX - rect.left) * (canvas.width / rect.width), y: (t.clientY - rect.top) * (canvas.height / rect.height) };
+  };
+  const start = e => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+  const move = e => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+  const end = () => { if (!drawing) return; drawing = false; c[fieldKey] = canvas.toDataURL('image/png'); saveChkDraft(); };
+  canvas.onmousedown = start; canvas.onmousemove = move; window.addEventListener('mouseup', end);
+  canvas.ontouchstart = start; canvas.ontouchmove = move; canvas.ontouchend = end;
+}
+function clearSigPad(canvasId, fieldKey) {
+  const canvas = document.getElementById(canvasId);
+  if (canvas) canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  const c = ensureChkState();
+  c[fieldKey] = '';
+  saveChkDraft();
+}
+function resetChkForm() {
+  const c = ensureChkState();
+  if (!confirm('Reset all ticks, remarks, and signatures for this church?')) return;
+  if (c.gereja) {
+    try { localStorage.removeItem(chkDraftKey(c.year, c.wilayah, c.gereja)); } catch (e) {}
+  }
+  c.items = {}; c.remarks = {}; c.catatan = ''; c.sigBendahari = ''; c.sigAuditor = ''; c.isDirty = false; c.statusMsg = 'Form cleared';
+  renderChecklist(document.getElementById('main'));
+}
+async function saveChecklistToSheet() {
+  const c = ensureChkState();
+  if (!c.gereja) { alert('Please select a Church (Gereja) first.'); return; }
+  if (!APPS_SCRIPT_URL) { alert('Apps Script URL is not configured.'); return; }
+  const btn = document.getElementById('chkSaveBtn');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'saveChecklist',
+        userId: S.user.userId,
+        token: S.user.token,
+        data: {
+          year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
+          tarikh: c.tarikh, auditor: c.auditor,
+          bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
+          catatan: c.catatan, items: c.items, remarks: c.remarks,
+          sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor
+        }
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Failed to save checklist');
+    try { localStorage.removeItem(chkDraftKey(c.year, c.wilayah, c.gereja)); } catch (e) {}
+    c.isDirty = false;
+    c.statusMsg = '☁️ Saved to Google Sheet';
+    updateChkStatusUI();
+    await loadChecklists();
+  } catch (e) {
+    c.statusMsg = '⚠️ Save failed (kept safely in local draft): ' + (e.message || 'Offline');
+    updateChkStatusUI();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '☁️ Save to Google Sheet'; }
+  }
+}
+function printChecklist() {
+  const c = ensureChkState();
+  const mark = id => {
+    const v = c.items[id];
+    if (v === 'Ya') return '<strong style="color:#047857">[✓ Ya]</strong>';
+    if (v === 'Tidak') return '<strong style="color:#b91c1c">[✕ Tidak]</strong>';
+    if (v === 'NA') return '<strong style="color:#64748b">[— N/A]</strong>';
+    return '<span style="color:#94a3b8">[ &nbsp; ]</span>';
+  };
+  const renderSec = sec => `
+    <div style="font-weight:800;font-style:italic;margin:14px 0 6px;font-size:12px">${sec.title}</div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px">
+      <thead><tr>
+        <th style="border:1px solid #222;padding:7px;width:54%;text-align:center;font-size:13px">DOKUMEN</th>
+        <th style="border:1px solid #222;padding:7px;width:46%;text-align:center;font-style:italic">(Tick / Remarks)</th>
+      </tr></thead>
+      <tbody>
+        ${sec.groups.map(g => `<tr>
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top">
+            <div style="font-weight:800;margin-bottom:4px">${g.title}:</div>
+            ${g.items.map(it => `<div style="margin:3px 0;display:flex;justify-content:space-between;gap:8px"><span>• ${it.label}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`).join('')}
+          </td>
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;white-space:pre-wrap">${escapeHtml(c.remarks[g.id] || '')}</td>
+        </tr>`).join('')}
+        ${sec.id === 'B' ? `<tr>
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top">
+            <div style="font-weight:800;margin-bottom:4px">BENDAHARI / WAKIL</div>
+            <div>- Nama: <strong>${escapeHtml(c.bendahariNama || '—')}</strong></div>
+            <div>- No. TELEFON: <strong>${escapeHtml(c.bendahariTel || '—')}</strong></div>
+            <div>- TANDA TANGAN:</div>
+          </td>
+          <td style="border:1px solid #222;padding:7px 9px;vertical-align:middle;text-align:center">
+            ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:64px;max-width:220px">` : '<span style="color:#94a3b8;font-size:10px">(No signature)</span>'}
+          </td>
+        </tr>` : ''}
+      </tbody>
+    </table>`;
+
+  const w = window.open('', '_blank', 'width=900,height=720');
+  if (!w) { alert('Please allow popups to print the checklist.'); return; }
+  w.document.write(`<!DOCTYPE html><html><head><title>Audit Checklist - ${escapeHtml(c.gereja || 'Church')}</title>
+    <style>body{font-family:Arial,sans-serif;color:#111;margin:24px 32px}@media print{body{margin:12px 18px}.no-print{display:none}}</style></head><body>
+    <div class="no-print" style="text-align:right;margin-bottom:10px"><button onclick="window.print()" style="padding:7px 14px;font-weight:700;cursor:pointer">🖨️ Print / Save PDF</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:12px">
+      <div>
+        <div style="font-size:20px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist<br>Mission of Sabah</div>
+        <div style="font-size:11px;font-style:italic;margin-top:4px">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
+      </div>
+      <div style="text-align:right;font-size:11px;line-height:1.6">
+        <div><strong>TAHUN AUDIT:</strong> FY${escapeHtml(c.year)}</div>
+        <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
+        <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
+        <div><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
+        <div><strong>TARIKH:</strong> ${escapeHtml(c.tarikh || '—')}</div>
+      </div>
+    </div>
+    ${CHK_SECTIONS.map(renderSec).join('')}
+    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px">
+      <div>
+        <div style="font-size:11px;font-weight:800;margin-bottom:4px">SABAH MISSION AUDITOR</div>
+        ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:58px;display:block;margin-bottom:4px">` : '<div style="height:42px"></div>'}
+        <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(c.tarikh || '—')}</div>
+      </div>
+      <div style="flex:1;font-size:11px">
+        <div style="font-weight:800;margin-bottom:4px">CATATAN:</div>
+        <div style="border:1px solid #cbd5e1;border-radius:4px;padding:8px;min-height:48px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
+      </div>
+    </div>
+  </body></html>`);
+  w.document.close();
+}
+function renderChecklistSavedList() {
+  const host = document.getElementById('chkSavedHost');
+  if (!host) return;
+  if (S._chkLoading) {
+    host.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
+    return;
+  }
+  const list = S.checklists || [];
+  if (!list.length) {
+    host.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
+    return;
+  }
+  host.innerHTML = `<div class="twrap"><table><thead><tr>
+    <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
+  </tr></thead><tbody>${list.map(r => `<tr>
+    <td style="color:var(--cyan);font-weight:700">FY${escapeHtml(r.year)}</td>
+    <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
+    <td>${escapeHtml(r.daerah || '—')}</td>
+    <td style="font-weight:800">${escapeHtml(r.gereja)}</td>
+    <td style="font-size:11px;color:var(--muted)">${escapeHtml(r.tarikh || '—')}</td>
+    <td style="font-weight:700">👤 ${escapeHtml(r.auditor || '—')}</td>
+    <td style="font-size:11px;font-weight:700"><span style="color:#34d399">✓${r.ya}</span> · <span style="color:#f87171">✕${r.tidak}</span> · <span style="color:var(--muted)">—${r.na}</span></td>
+    <td><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button></td>
+  </tr>`).join('')}</tbody></table></div>`;
+}
+function renderChecklist(m) {
+  const c = ensureChkState();
+  const yrRows = S.cData[Number(c.year)] || S.cData[S.year] || [];
+  const wils = [...new Set(yrRows.map(r => getVal(r, 'wilayah')).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  const daers = [...new Set(yrRows.filter(r => !c.wilayah || getVal(r, 'wilayah') === c.wilayah).map(r => getVal(r, 'daerah')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const churches = [...new Set(yrRows.filter(r => (!c.wilayah || getVal(r, 'wilayah') === c.wilayah) && (!c.daerah || getVal(r, 'daerah') === c.daerah)).map(r => getVal(r, 'gereja')).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+
+  m.innerHTML = `<div class="fade-in">
+    <div class="page-header">
+      <div class="mode-label lbl-c">☑️ Field Audit Form</div>
+      <h1 class="page-title"><em>Senarai Semak</em> <span class="ac-blue">Audit Kewangan Gereja</span></h1>
+      <p class="page-sub">Digital church audit checklist with offline auto-draft, signatures, and Google Sheet sync</p>
+    </div>
+
+    <div class="chk-bar">
+      <select class="flt" onchange="loadChkForChurch(this.value,S.chk.wilayah,S.chk.daerah,S.chk.gereja)">
+        ${YEARS.map(y => `<option value="${y}"${String(y) === String(c.year) ? ' selected' : ''}>FY${y}</option>`).join('')}
+      </select>
+      <select class="flt" onchange="loadChkForChurch(S.chk.year,this.value,'','')">
+        <option value="">Select Wilayah</option>
+        ${wils.map(w => `<option value="${escapeHtml(w)}"${c.wilayah === w ? ' selected' : ''}>${escapeHtml(w)}</option>`).join('')}
+      </select>
+      <select class="flt" onchange="loadChkForChurch(S.chk.year,S.chk.wilayah,this.value,'')">
+        <option value="">Select Daerah</option>
+        ${daers.map(d => `<option value="${escapeHtml(d)}"${c.daerah === d ? ' selected' : ''}>${escapeHtml(d)}</option>`).join('')}
+      </select>
+      <select class="flt" style="min-width:190px;flex:1" onchange="const g=this.value;const row=(S.cData[Number(S.chk.year)]||[]).find(r=>getVal(r,'gereja')===g&&(!S.chk.wilayah||getVal(r,'wilayah')===S.chk.wilayah));loadChkForChurch(S.chk.year,row?getVal(row,'wilayah'):S.chk.wilayah,row?getVal(row,'daerah'):S.chk.daerah,g)">
+        <option value="">— Select Gereja (Church) —</option>
+        ${churches.map(g => `<option value="${escapeHtml(g)}"${c.gereja === g ? ' selected' : ''}>${escapeHtml(g)}</option>`).join('')}
+      </select>
+      <input type="date" class="flt" value="${escapeHtml(c.tarikh)}" onchange="S.chk.tarikh=this.value;saveChkDraft()">
+      <span id="chkProgPill" class="chk-pill-status"></span>
+      <span id="chkStatusPill" style="font-size:11px;color:var(--muted);font-weight:600;margin-left:auto"></span>
+    </div>
+
+    ${CHK_SECTIONS.map(sec => `
+      <div class="chk-card">
+        <div class="chk-sec-hdr"><span>${sec.title}</span><span style="font-size:10px;opacity:.8">Please tick Ya / Tidak / N/A &amp; add remarks</span></div>
+        ${sec.groups.map(g => `
+          <div class="chk-grp">
+            <div>
+              <div class="chk-grp-title">${g.title}</div>
+              ${g.items.map(it => {
+                const v = c.items[it.id] || '';
+                return `<div class="chk-item">
+                  <span class="chk-item-lbl">• ${it.label}</span>
+                  <div class="chk-btns">
+                    <button type="button" id="chk_${it.id}_Ya" class="chk-opt${v==='Ya'?' on-ya':''}" onclick="setChkItem('${it.id}','Ya')">✓ Ya</button>
+                    <button type="button" id="chk_${it.id}_Tidak" class="chk-opt${v==='Tidak'?' on-tidak':''}" onclick="setChkItem('${it.id}','Tidak')">✕ Tidak</button>
+                    <button type="button" id="chk_${it.id}_NA" class="chk-opt${v==='NA'?' on-na':''}" onclick="setChkItem('${it.id}','NA')">— N/A</button>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+            <div class="chk-rem-box">
+              <label>Remarks / Catatan (${g.title})</label>
+              <textarea rows="3" placeholder="Put any remarks or findings here…" oninput="setChkRemark('${g.id}',this.value)">${escapeHtml(c.remarks[g.id] || '')}</textarea>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('')}
+
+    <div class="chk-card">
+      <div class="chk-sec-hdr"><span>Pengesahan &amp; Catatan (Sign-Off)</span></div>
+      <div class="chk-sign-grid">
+        <div class="chk-sig-wrap">
+          <div style="font-size:12px;font-weight:800;color:var(--off)">BENDAHARI / WAKIL</div>
+          <div class="edit-field"><label>Nama</label><input value="${escapeHtml(c.bendahariNama)}" placeholder="Nama Bendahari / Wakil" oninput="S.chk.bendahariNama=this.value;saveChkDraft()"></div>
+          <div class="edit-field"><label>No. Telefon</label><input value="${escapeHtml(c.bendahariTel)}" placeholder="e.g. 012-3456789" oninput="S.chk.bendahariTel=this.value;saveChkDraft()"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+            <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Bendahari</span>
+            <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigBendahari','sigBendahari')">Clear</button>
+          </div>
+          <canvas id="sigBendahari" class="chk-sig-canvas" width="360" height="110"></canvas>
+        </div>
+        <div class="chk-sig-wrap">
+          <div style="font-size:12px;font-weight:800;color:var(--off)">SABAH MISSION AUDITOR</div>
+          <div class="edit-field"><label>Auditor</label>
+            <select onchange="S.chk.auditor=this.value;saveChkDraft()">
+              ${['Keith','Charlie'].map(a => `<option value="${a}"${c.auditor===a?' selected':''}>${a}</option>`).join('')}
+            </select>
+          </div>
+          <div class="edit-field"><label>Tarikh</label><input type="date" value="${escapeHtml(c.tarikh)}" onchange="S.chk.tarikh=this.value;saveChkDraft()"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+            <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Auditor</span>
+            <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigAuditor','sigAuditor')">Clear</button>
+          </div>
+          <canvas id="sigAuditor" class="chk-sig-canvas" width="360" height="110"></canvas>
+        </div>
+      </div>
+      <div style="padding:0 20px 18px">
+        <div class="edit-field"><label>CATATAN (Overall Audit Notes / Recommendations)</label>
+          <textarea class="chk-notes" rows="3" placeholder="Tulis catatan keseluruhan audit di sini…" oninput="S.chk.catatan=this.value;saveChkDraft()">${escapeHtml(c.catatan)}</textarea>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
+          <button id="chkSaveBtn" class="add-rec-btn" style="padding:9px 18px" onclick="saveChecklistToSheet()">☁️ Save to Google Sheet</button>
+          <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700" onclick="printChecklist()">🖨️ Print / Save PDF</button>
+          <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700;margin-left:auto" onclick="resetChkForm()">🗑️ Reset Form</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="chk-card">
+      <div class="chk-sec-hdr">
+        <span>Saved Checklists (Google Sheet)</span>
+        <button class="flt" style="cursor:pointer;padding:3px 10px;font-size:10px" onclick="loadChecklists()">↻ Refresh</button>
+      </div>
+      <div id="chkSavedHost"></div>
+    </div>
+  </div>`;
+
+  updateChkStatusUI();
+  renderChecklistSavedList();
+  setTimeout(() => { initSigPad('sigBendahari', 'sigBendahari'); initSigPad('sigAuditor', 'sigAuditor'); }, 30);
+}
+
 function isEditor() { return Boolean(S.user && S.user.role !== 'viewer'); }
 function updateUserBadge() {
   const b = document.getElementById('userBadge');
   const ndir = document.getElementById('navDir');
+  const nchk = document.getElementById('navChecklist');
   const nr = document.getElementById('navReport');
   const na = document.getElementById('navAudit');
   const nd = document.getElementById('navDebug');
   const ed = isEditor();
   if (ndir) ndir.style.display = ed ? '' : 'none';
+  if (nchk) nchk.style.display = ed ? '' : 'none';
   if (nr) nr.style.display = ed ? '' : 'none';
   if (na) na.style.display = ed ? '' : 'none';
   if (nd) nd.style.display = ed ? '' : 'none';
@@ -3452,6 +3961,9 @@ function doLogout() {
   S.view = 'dashboard';
   S.directory = [];
   S.dirIndex = buildDirectoryIndex([]);
+  S.checklists = [];
+  S._chkLoaded = false;
+  S.chk = null;
   localStorage.removeItem('sab_user');
   localStorage.removeItem('sab_name');
   localStorage.removeItem('sab_role');
