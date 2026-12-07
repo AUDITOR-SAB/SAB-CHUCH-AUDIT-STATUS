@@ -4097,9 +4097,48 @@ function getLocalChkDrafts() {
   } catch (e) {}
   return out.sort((a, b) => b.savedAt - a.savedAt);
 }
+function deleteLocalDraft(key) {
+  if (!confirm('Delete this unsaved local draft?')) return;
+  try { localStorage.removeItem(key); } catch (e) {}
+  renderChecklistSavedList();
+}
+function deleteQueuedChecklist(idx) {
+  const q = getChkSyncQueue();
+  const item = q[idx];
+  if (!item) return;
+  if (!confirm(`Delete pending offline checklist for ${item.gereja || 'this church'}?`)) return;
+  q.splice(idx, 1);
+  setChkSyncQueue(q);
+  renderChecklistSavedList();
+}
+async function deleteSavedChecklist(idx) {
+  const item = (S.checklists || [])[idx];
+  if (!item) return;
+  if (!navigator.onLine) { alert('You must be online to delete a checklist already saved in Google Sheet.'); return; }
+  if (!confirm(`Delete saved checklist for ${item.gereja} (${item.year}) from Google Sheet?`)) return;
+  try {
+    const res = await fetch(APPS_SCRIPT_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'deleteChecklist',
+        userId: S.user.userId,
+        token: S.user.token,
+        year: item.year,
+        wilayah: item.wilayah,
+        gereja: item.gereja
+      })
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Failed to delete');
+    await loadChecklists();
+  } catch (e) {
+    alert(e.message || 'Failed to delete checklist');
+  }
+}
 function renderChecklistSavedList() {
   const host = document.getElementById('chkSavedHost');
   if (!host) return;
+  const delStyle = 'background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3);color:#f87171';
   const queued = getChkSyncQueue();
   const queueHtml = queued.length ? `<div style="padding:10px 16px;background:rgba(56,189,248,.08);border-bottom:1px solid var(--border)">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
@@ -4114,6 +4153,7 @@ function renderChecklistSavedList() {
         <span style="display:flex;gap:5px">
           <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button>
           <button class="tbl-edit-btn" onclick="printQueuedChecklist(${idx})">📄 PDF</button>
+          <button class="tbl-edit-btn" style="${delStyle}" onclick="deleteQueuedChecklist(${idx})" title="Delete pending checklist">🗑️</button>
         </span>
       </div>`;
     }).join('')}</div>
@@ -4123,7 +4163,10 @@ function renderChecklistSavedList() {
     <div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:6px">💾 Unsaved Drafts (${drafts.length}) — Open &amp; tap Save</div>
     <div style="display:flex;flex-direction:column;gap:6px">${drafts.map(d => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <span><strong>${escapeHtml(d.gereja)}</strong> · ${escapeHtml(d.wilayah || '—')} · ${escapeHtml(String(d.year).includes(',') ? d.year : 'FY' + d.year)} <span style="color:var(--muted)">(✓${d.ya} · ✕${d.tidak} · —${d.na})</span></span>
-      <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open Draft</button>
+      <span style="display:flex;gap:5px">
+        <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open Draft</button>
+        <button class="tbl-edit-btn" style="${delStyle}" onclick="deleteLocalDraft('${escQ(d.key)}')" title="Delete draft">🗑️</button>
+      </span>
     </div>`).join('')}</div>
   </div>` : '';
   const topHtml = queueHtml + draftHtml;
@@ -4146,7 +4189,7 @@ function renderChecklistSavedList() {
     <td style="font-size:11px;color:var(--muted)">${escapeHtml(fmtChkDate(r.tarikh))}</td>
     <td style="font-weight:700">👤 ${escapeHtml(r.auditor || '—')}</td>
     <td style="font-size:11px;font-weight:700"><span style="color:#34d399">✓${r.ya}</span> · <span style="color:#f87171">✕${r.tidak}</span> · <span style="color:var(--muted)">—${r.na}</span></td>
-    <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button></td>
+    <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button><button class="tbl-edit-btn" style="${delStyle}" onclick="deleteSavedChecklist(${idx})" title="Delete from Google Sheet">🗑️</button></td>
   </tr>`).join('')}</tbody></table></div>`;
 }
 function getChkMasterRows() {

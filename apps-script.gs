@@ -282,6 +282,33 @@ function doPost(e) {
       return jsonOut({ ok: true, message: 'Checklist saved to Google Sheet' });
     }
 
+    if (action === 'deleteChecklist') {
+      const ss = SpreadsheetApp.openById(CHURCH_ID);
+      const sheet = ss.getSheetByName('Audit Checklist');
+      if (!sheet || sheet.getLastRow() <= 1) return jsonOut({ ok: false, error: 'Audit Checklist tab is empty.' });
+      const year = String(body.year || '').trim();
+      const wilayah = String(body.wilayah || '').toLowerCase().trim();
+      const gereja = String(body.gereja || '').toLowerCase().trim();
+      if (!gereja) return jsonOut({ ok: false, error: 'Church name is required.' });
+      const lastRow = sheet.getLastRow();
+      const keys = sheet.getRange(2, 2, lastRow - 1, 4).getDisplayValues();
+      let targetRow = -1;
+      for (let i = 0; i < keys.length; i++) {
+        if (
+          String(keys[i][0]).trim() === year &&
+          String(keys[i][3]).toLowerCase().trim() === gereja &&
+          (!wilayah || String(keys[i][1]).toLowerCase().trim() === wilayah)
+        ) {
+          targetRow = i + 2;
+          break;
+        }
+      }
+      if (targetRow === -1) return jsonOut({ ok: false, error: 'Checklist not found in sheet.' });
+      sheet.deleteRow(targetRow);
+      logEdit(user.name, 'DELETE', 'checklist', year, body.gereja || gereja, 'Deleted saved checklist');
+      return jsonOut({ ok: true, message: 'Checklist deleted' });
+    }
+
     if (action === 'getDirectory') {
       const ss = SpreadsheetApp.openById(CHURCH_ID);
       const sheet = findDirectorySheet(ss);

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sab-audit-pwa-v3';
+const CACHE_NAME = 'sab-audit-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
