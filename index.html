@@ -723,7 +723,7 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-rem-box textarea:focus,.chk-notes:focus{border-color:var(--primary)}
 .chk-sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 20px}
 .chk-sig-wrap{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:14px}
-.chk-sig-canvas{width:100%;height:105px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
+.chk-sig-canvas{width:100%;height:190px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
 .chk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:16px}
 .chk-yr-dd{position:relative}
 .chk-yr-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:155px;z-index:80;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
@@ -3744,10 +3744,14 @@ function closeChkPrint() {
   document.body.classList.remove('printing-chk');
   const ov = document.getElementById('chkPrintOverlay');
   if (ov) ov.style.display = 'none';
+  if (S._prevTitle) { document.title = S._prevTitle; S._prevTitle = ''; }
 }
 function printChecklist(savedObj) {
   const c = savedObj || ensureChkState();
-  const yrDisp = String(c.year || '').includes(',') ? String(c.year) : 'FY' + String(c.year || '');
+  const yrRaw = String(c.year || '').trim();
+  const yrDisp = yrRaw.includes(',') ? yrRaw : 'FY' + yrRaw;
+  if (!S._prevTitle) S._prevTitle = document.title;
+  document.title = `Audit Checklist - ${c.gereja || 'Church'}, ${yrRaw}`;
   const items = c.items || {};
   const remarks = c.remarks || {};
   const mark = id => {
@@ -3941,7 +3945,7 @@ function renderChecklist(m) {
             <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Bendahari</span>
             <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigBendahari','sigBendahari')">Clear</button>
           </div>
-          <canvas id="sigBendahari" class="chk-sig-canvas" width="360" height="110"></canvas>
+          <canvas id="sigBendahari" class="chk-sig-canvas" width="520" height="200"></canvas>
         </div>
         <div class="chk-sig-wrap">
           <div style="font-size:12px;font-weight:800;color:var(--off)">SABAH MISSION AUDITOR</div>
@@ -3955,7 +3959,7 @@ function renderChecklist(m) {
             <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Auditor</span>
             <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigAuditor','sigAuditor')">Clear</button>
           </div>
-          <canvas id="sigAuditor" class="chk-sig-canvas" width="360" height="110"></canvas>
+          <canvas id="sigAuditor" class="chk-sig-canvas" width="520" height="200"></canvas>
         </div>
       </div>
       <div style="padding:0 20px 18px">
