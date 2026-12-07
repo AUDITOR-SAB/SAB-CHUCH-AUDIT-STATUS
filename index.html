@@ -4140,11 +4140,14 @@ async function verifyCurrentUserPassword(pw) {
   }
   return false;
 }
-function openDeleteConfirm(subText, onConfirm) {
+function openDeleteConfirm(subText, ownerName, onConfirm, isServerVerified) {
   if (!S.user || !isEditor()) return;
+  const oName = String(ownerName || S.user.name || '').trim() || S.user.name;
+  const oId = oName.toLowerCase().trim();
   S._delCb = onConfirm;
+  S._delOwner = { id: oId, name: oName, isServerVerified: Boolean(isServerVerified) };
   document.getElementById('delSub').textContent = subText;
-  document.getElementById('delPwLabel').textContent = `Enter password for ${S.user.name} (${S.user.userId})`;
+  document.getElementById('delPwLabel').textContent = `Enter password for ${oName} (prepared by ${oName})`;
   document.getElementById('delPwInput').value = '';
   document.getElementById('delErr').textContent = '';
   const btn = document.getElementById('delConfirmBtn');
@@ -4154,6 +4157,7 @@ function openDeleteConfirm(subText, onConfirm) {
 }
 function closeDeleteConfirm() {
   S._delCb = null;
+  S._delOwner = null;
   const m = document.getElementById('delConfirmModal');
   if (m) m.style.display = 'none';
 }
@@ -4161,49 +4165,67 @@ async function confirmDeleteAction() {
   const pw = (document.getElementById('delPwInput')?.value || '').trim();
   const err = document.getElementById('delErr');
   const btn = document.getElementById('delConfirmBtn');
-  if (!pw) { err.textContent = `Please enter ${S.user?.name || 'your'} password.`; return; }
+  const owner = S._delOwner || { id: S.user?.userId, name: S.user?.name, isServerVerified: false };
+  if (!pw) { err.textContent = `Please enter ${owner.name}'s password.`; return; }
   btn.disabled = true; btn.textContent = 'Verifying…'; err.textContent = '';
   try {
-    const ok = await verifyCurrentUserPassword(pw);
-    if (!ok) {
-      err.textContent = `Incorrect password for ${S.user?.name || 'this account'}.`;
-      document.getElementById('delPwInput').value = '';
-      document.getElementById('delPwInput').focus();
-      btn.disabled = false; btn.textContent = '🗑️ Yes, Delete';
-      return;
+    if (!owner.isServerVerified) {
+      let ok = false;
+      if (owner.id === (S.user?.userId || '').toLowerCase()) {
+        ok = await verifyCurrentUserPassword(pw);
+      } else if (navigator.onLine && APPS_SCRIPT_URL) {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'login', userId: owner.id, password: pw })
+        });
+        const data = await res.json();
+        ok = Boolean(data && data.ok);
+      } else {
+        throw new Error(`Must be online to verify ${owner.name}'s password.`);
+      }
+      if (!ok) {
+        err.textContent = `Incorrect password. Requires ${owner.name}'s password to delete.`;
+        document.getElementById('delPwInput').value = '';
+        document.getElementById('delPwInput').focus();
+        btn.disabled = false; btn.textContent = '🗑️ Yes, Delete';
+        return;
+      }
     }
     const cb = S._delCb;
     if (cb) await cb(pw);
     closeDeleteConfirm();
   } catch (e) {
     err.textContent = e.message || 'Delete failed.';
+    document.getElementById('delPwInput').value = '';
+    document.getElementById('delPwInput').focus();
     btn.disabled = false; btn.textContent = '🗑️ Yes, Delete';
   }
 }
 function deleteLocalDraft(key) {
   const d = getLocalChkDrafts().find(x => x.key === key);
   const label = d ? `${d.gereja || 'Draft'} (${d.year || ''})` : 'this unsaved local draft';
-  openDeleteConfirm(`Are you sure you want to delete local draft for ${label}? This cannot be undone.`, async () => {
+  const ownerName = (d && d.auditor) || S.user?.name;
+  openDeleteConfirm(`Are you sure you want to delete local draft for ${label}? This cannot be undone.`, ownerName, async () => {
     try { localStorage.removeItem(key); } catch (e) {}
     renderChecklistSavedList();
-  });
+  }, false);
 }
 function deleteQueuedChecklist(idx) {
   const q = getChkSyncQueue();
   const item = q[idx];
   if (!item) return;
-  openDeleteConfirm(`Are you sure you want to delete pending offline checklist for ${item.gereja || 'this church'} (${item.year || ''})?`, async () => {
+  openDeleteConfirm(`Are you sure you want to delete pending offline checklist for ${item.gereja || 'this church'} (${item.year || ''})?`, item.auditor || S.user?.name, async () => {
     const curQ = getChkSyncQueue();
     curQ.splice(idx, 1);
     setChkSyncQueue(curQ);
     renderChecklistSavedList();
-  });
+  }, false);
 }
 function deleteSavedChecklist(idx) {
   const item = (S.checklists || [])[idx];
   if (!item) return;
   if (!navigator.onLine) { alert('You must be online to delete a checklist already saved in Google Sheet.'); return; }
-  openDeleteConfirm(`Are you sure you want to permanently delete saved checklist for ${item.gereja} (${item.year}) from Google Sheet?`, async (pw) => {
+  openDeleteConfirm(`Are you sure you want to permanently delete saved checklist for ${item.gereja} (${item.year}) from Google Sheet?`, item.auditor || S.user?.name, async (pw) => {
     const res = await fetch(APPS_SCRIPT_URL, {
       method: 'POST',
       body: JSON.stringify({
@@ -4219,7 +4241,7 @@ function deleteSavedChecklist(idx) {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Failed to delete');
     await loadChecklists();
-  });
+  }, true);
 }
 function renderChecklistSavedList() {
   const host = document.getElementById('chkSavedHost');
