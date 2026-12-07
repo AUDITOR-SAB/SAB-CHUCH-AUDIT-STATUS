@@ -1353,7 +1353,7 @@ function findDaerahPastor(daerah) {
   return (d && S.dirIndex.pastorByDaer[d]) || null;
 }
 async function loadDirectory(preferScript) {
-  if (!S.user || !S.user.token || !isEditor()) {
+  if (!S.user || !S.user.token) {
     S.directory = []; S.dirIndex = buildDirectoryIndex([]); return;
   }
   let loaded = false;
@@ -1382,7 +1382,7 @@ async function loadDirectory(preferScript) {
       }
     } catch (e) {}
   }
-  if (!loaded && APPS_SCRIPT_URL) {
+  if (!loaded && APPS_SCRIPT_URL && isEditor()) {
     try {
       const res = await fetch(APPS_SCRIPT_URL, {
         method: 'POST',
@@ -1666,7 +1666,7 @@ function toggleTheme() {
 applySavedTheme();
 
 function setView(v) {
-  if ((v === 'directory' || v === 'checklist') && !isEditor()) return;
+  if (v === 'checklist' && !isEditor()) return;
   S.view = v;
   if (v === 'map' && S.mode !== 'church') S.mode = 'church';
   if (v === 'checklist' && !S._chkLoaded) loadChecklists();
@@ -1891,8 +1891,8 @@ function initSabahMap(pins, schoolPins = []) {
     const daer = getVal(row, 'daerah') || loc.daerah || '—';
     const yrTxt = row._years && row._years.length > 1 ? `FY${row._years.join(', FY')}` : `FY${row._year}`;
 
-    const dirEntry = isEditor() ? findDirectoryEntry(name, daer) : null;
-    const daerPastor = isEditor() ? ((dirEntry && dirEntry.pastor) ? { pastor: dirEntry.pastor, pastorPhone: dirEntry.pastorPhone } : findDaerahPastor(daer)) : null;
+    const dirEntry = findDirectoryEntry(name, daer);
+    const daerPastor = (dirEntry && dirEntry.pastor) ? { pastor: dirEntry.pastor, pastorPhone: dirEntry.pastorPhone } : findDaerahPastor(daer);
 
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: '280px' }).setHTML(`
       <div class="map-pop">
@@ -1926,7 +1926,7 @@ function initSabahMap(pins, schoolPins = []) {
     elS.style.setProperty('--c', color);
     elS.textContent = '🏫';
     const name = getVal(row, 'school') || loc.school || '—';
-    const dirEntry = isEditor() ? findDirectoryEntry(name, '') : null;
+    const dirEntry = findDirectoryEntry(name, '');
     const popup = new maplibregl.Popup({ offset: 14, maxWidth: '260px' }).setHTML(`
       <div class="map-pop">
         <div class="map-pop-title">🏫 ${escapeHtml(name)}</div>
@@ -3348,7 +3348,7 @@ function renderDirectory(m) {
         <button id="dirBtnGrouped" class="flt" style="cursor:pointer" onclick="S.dirLayout='grouped';renderDirectoryList()">📁 By Wilayah</button>
         <button id="dirBtnTable" class="flt" style="cursor:pointer" onclick="S.dirLayout='table';renderDirectoryList()">📋 Table</button>
       </div>
-      <button class="add-rec-btn" style="margin-left:auto" onclick="openDirModal('add',0)">+ Add PIC / Pastor</button>
+      ${isEditor() ? `<button class="add-rec-btn" style="margin-left:auto" onclick="openDirModal('add',0)">+ Add PIC / Pastor</button>` : ''}
     </div>
     <div id="dirContent"></div>
   </div>`;
@@ -3393,7 +3393,7 @@ function renderDirectoryList() {
         <td style="font-weight:800">${escapeHtml(r.name || '—')}</td>
         <td style="font-weight:700">${r.pic ? escapeHtml(r.pic) : '<span style="color:var(--muted2)">No Data</span>'}</td>
         <td><div style="display:flex;gap:4px;flex-wrap:wrap">${phoneBtns(r.phone)}</div></td>
-        <td><button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button></td>
+        <td>${isEditor() ? `<button class="tbl-edit-btn" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button>` : ''}</td>
       </tr>`;
     }).join('')}</tbody></table></div></div>`;
   } else {
@@ -3434,7 +3434,7 @@ function renderDirectoryList() {
               </div>
               <div class="dir-acts">
                 ${dg.pastorPhone ? phoneBtns(dg.pastorPhone) : ''}
-                ${dg.daerah !== 'Unassigned / Schools' ? `<button class="dir-icon-edit" onclick="openPastorModal('${escQ(dg.daerah)}','${escQ(dg.pastor)}','${escQ(dg.pastorPhone)}')" title="Edit Pastor for ${escapeHtml(dg.daerah)}">✏️ Pastor</button>` : ''}
+                ${isEditor() && dg.daerah !== 'Unassigned / Schools' ? `<button class="dir-icon-edit" onclick="openPastorModal('${escQ(dg.daerah)}','${escQ(dg.pastor)}','${escQ(dg.pastorPhone)}')" title="Edit Pastor for ${escapeHtml(dg.daerah)}">✏️ Pastor</button>` : ''}
               </div>
             </div>
             <div>${dg.items.map(r => {
@@ -3447,7 +3447,7 @@ function renderDirectoryList() {
                 <div class="dir-pic">${r.pic ? `<strong>${escapeHtml(r.pic)}</strong>` : '<span style="color:var(--muted2)">No Data</span>'}</div>
                 <div class="dir-acts">
                   ${phoneBtns(r.phone)}
-                  <button class="dir-icon-edit" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button>
+                  ${isEditor() ? `<button class="dir-icon-edit" onclick="openDirModal('edit',${r._rowNum})" title="Edit entry">✏️</button>` : ''}
                 </div>
               </div>`;
             }).join('')}</div>
@@ -3460,6 +3460,7 @@ function renderDirectoryList() {
 }
 
 function openDirModal(mode, rowNum) {
+  if (!isEditor()) return;
   const row = mode === 'edit' ? (S.directory || []).find(r => r._rowNum === rowNum) : null;
   S._dirCtx = { action: mode === 'edit' ? 'updateDirectory' : 'addDirectory', rowNum: row ? row._rowNum : 0, matchName: row ? row.name : '', matchDaerah: row ? row.daerah : '' };
   document.getElementById('dirModalTitle').textContent = mode === 'edit' ? '✏️ Edit PIC Directory Entry' : '➕ Add PIC / Pastor Entry';
@@ -3478,6 +3479,7 @@ function openDirModal(mode, rowNum) {
   document.getElementById('dirModal').style.display = 'flex';
 }
 function openPastorModal(daerah, pastor, pastorPhone) {
+  if (!isEditor()) return;
   S._dirCtx = { action: 'updateDaerahPastor', daerah };
   document.getElementById('dirModalTitle').textContent = `⛪ Change Daerah Pastor`;
   document.getElementById('dirModalSub').textContent = `Updates Pastor for all churches under Daerah ${daerah}`;
@@ -3662,7 +3664,7 @@ function saveChkDraft() {
   try {
     localStorage.setItem(chkDraftKey(c.year, c.wilayah, c.gereja), JSON.stringify({
       year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
-      tarikh: c.tarikh, auditor: c.auditor, bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
+      tarikh: c.tarikh, auditor: S.user ? S.user.name : c.auditor, bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
       catatan: c.catatan, items: c.items, remarks: c.remarks,
       sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor, savedAt: Date.now()
     }));
@@ -3938,7 +3940,7 @@ async function saveChecklistToSheet() {
   if (!APPS_SCRIPT_URL) { alert('Apps Script URL is not configured.'); return; }
   const payload = {
     year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
-    tarikh: c.tarikh, auditor: c.auditor,
+    tarikh: c.tarikh, auditor: S.user ? S.user.name : c.auditor,
     bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
     catatan: c.catatan, items: c.items, remarks: c.remarks,
     sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor
@@ -4396,10 +4398,8 @@ function renderChecklist(m) {
         </div>
         <div class="chk-sig-wrap">
           <div style="font-size:12px;font-weight:800;color:var(--off)">SABAH MISSION AUDITOR</div>
-          <div class="edit-field"><label>Auditor</label>
-            <select onchange="S.chk.auditor=this.value;saveChkDraft()">
-              ${['Keith','Charlie'].map(a => `<option value="${a}"${c.auditor===a?' selected':''}>${a}</option>`).join('')}
-            </select>
+          <div class="edit-field"><label>Auditor (Locked to Signed-In User)</label>
+            <input value="${escapeHtml(S.user ? S.user.name : (c.auditor || ''))}" disabled style="opacity:.85;cursor:not-allowed">
           </div>
           <div class="edit-field"><label>Tarikh</label><input type="date" value="${escapeHtml(c.tarikh)}" onchange="S.chk.tarikh=this.value;saveChkDraft()"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
@@ -4444,7 +4444,7 @@ function updateUserBadge() {
   const na = document.getElementById('navAudit');
   const nd = document.getElementById('navDebug');
   const ed = isEditor();
-  if (ndir) ndir.style.display = ed ? '' : 'none';
+  if (ndir) ndir.style.display = '';
   if (nchk) nchk.style.display = ed ? '' : 'none';
   if (nr) nr.style.display = ed ? '' : 'none';
   if (na) na.style.display = ed ? '' : 'none';
