@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SAB Mission — Audit Dashboard</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080c18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" href="SDA-LOGO.png">
 <link rel="shortcut icon" type="image/png" href="SDA-LOGO.png">
 <link rel="apple-touch-icon" href="SDA-LOGO.png">
@@ -873,6 +878,7 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
       <button class="topbar-btn sidebar-reopen" onclick="toggleSidebar()" title="Open sidebar">☰</button>
       <span class="topbar-title">SAB Mission Audit</span>
       <span class="topbar-badge" id="modeBadge" onclick="setMode(S.mode==='church'?'school':'church');renderAll()" style="cursor:pointer">⛪ Church</span>
+      <span id="offlineBadge" style="display:none;font-size:10px;padding:3px 9px;border-radius:10px;font-weight:800;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.35);white-space:nowrap">📴 Offline</span>
     </div>
     <div class="tbar-srch">
       <span class="srch-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
@@ -1379,7 +1385,47 @@ function resolveDirectoryTypes() {
   });
 }
 
+function saveOfflineSnapshot() {
+  try {
+    const snap = {
+      cData: S.cData, sData: S.sData, locations: S.locations,
+      schoolLocations: S.schoolLocations, directory: S.directory,
+      savedAt: Date.now()
+    };
+    localStorage.setItem('sab_offline_cache_v1', JSON.stringify(snap));
+  } catch (e) {}
+}
+function loadOfflineSnapshot() {
+  try {
+    const raw = localStorage.getItem('sab_offline_cache_v1');
+    if (!raw) return false;
+    const snap = JSON.parse(raw);
+    S.cData = snap.cData || {};
+    S.sData = snap.sData || {};
+    S.locations = snap.locations || [];
+    S.locIndex = buildLocationIndex(S.locations);
+    S.schoolLocations = snap.schoolLocations || [];
+    S.schoolLocIndex = buildSchoolLocationIndex(S.schoolLocations);
+    S.directory = snap.directory || [];
+    resolveDirectoryTypes();
+    S.dirIndex = buildDirectoryIndex(S.directory);
+    return true;
+  } catch (e) { return false; }
+}
+function updateOnlineStatus() {
+  const b = document.getElementById('offlineBadge');
+  if (b) b.style.display = navigator.onLine ? 'none' : 'inline-flex';
+}
+
 async function loadAll() {
+  updateOnlineStatus();
+  if (!navigator.onLine && loadOfflineSnapshot()) {
+    S._hardRefresh = false;
+    document.getElementById('reportModal').style.display = 'none';
+    document.getElementById('loader').classList.add('hide');
+    renderAll();
+    return;
+  }
   document.getElementById('main').innerHTML = '<div class="center-state"><div class="spin"></div><div>Loading data from Google Sheets…</div></div>';
   const fetches = [
     ...YEARS.flatMap(yr => [
@@ -1391,8 +1437,14 @@ async function loadAll() {
     loadDirectory(),
   ];
   await Promise.all(fetches);
-  resolveDirectoryTypes();
-  S.dirIndex = buildDirectoryIndex(S.directory);
+  const hasAny = YEARS.some(yr => (S.cData[yr] || []).length > 0 || (S.sData[yr] || []).length > 0) || (S.directory || []).length > 0;
+  if (hasAny) {
+    resolveDirectoryTypes();
+    S.dirIndex = buildDirectoryIndex(S.directory);
+    saveOfflineSnapshot();
+  } else {
+    loadOfflineSnapshot();
+  }
   S._hardRefresh = false;
   document.getElementById('reportModal').style.display = 'none';
   document.getElementById('loader').classList.add('hide');
@@ -3580,6 +3632,7 @@ function saveChkDraft() {
   c.statusMsg = '💾 Draft saved locally (offline-safe)';
   try {
     localStorage.setItem(chkDraftKey(c.year, c.wilayah, c.gereja), JSON.stringify({
+      year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
       tarikh: c.tarikh, auditor: c.auditor, bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
       catatan: c.catatan, items: c.items, remarks: c.remarks,
       sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor, savedAt: Date.now()
@@ -3599,6 +3652,15 @@ function updateChkStatusUI() {
 }
 async function loadChecklists() {
   if (!APPS_SCRIPT_URL || !S.user || !S.user.token || !isEditor()) return;
+  if (!navigator.onLine) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('sab_offline_checklists_v1') || '[]');
+      if (Array.isArray(cached)) S.checklists = cached;
+    } catch (e) {}
+    S._chkLoaded = true;
+    if (S.view === 'checklist') renderChecklistSavedList();
+    return;
+  }
   S._chkLoading = true;
   if (S.view === 'checklist') renderChecklistSavedList();
   try {
@@ -3610,8 +3672,14 @@ async function loadChecklists() {
     if (data && data.ok) {
       S.checklists = data.checklists || [];
       S._chkLoaded = true;
+      try { localStorage.setItem('sab_offline_checklists_v1', JSON.stringify(S.checklists)); } catch (e) {}
     }
-  } catch (e) {}
+  } catch (e) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('sab_offline_checklists_v1') || '[]');
+      if (Array.isArray(cached) && cached.length) S.checklists = cached;
+    } catch (e2) {}
+  }
   S._chkLoading = false;
   if (S.view === 'checklist') renderChecklistSavedList();
 }
@@ -3867,19 +3935,48 @@ function printSavedChecklist(idx) {
   const item = (S.checklists || [])[idx];
   if (item) printChecklist(item);
 }
+function getLocalChkDrafts() {
+  const out = [];
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !k.startsWith('sab_chk_draft_')) continue;
+      const d = JSON.parse(localStorage.getItem(k) || 'null');
+      if (!d) continue;
+      const parts = k.replace('sab_chk_draft_', '').split('|');
+      const items = d.items || {};
+      let ya = 0, tidak = 0, na = 0;
+      Object.values(items).forEach(v => { if (v === 'Ya') ya++; else if (v === 'Tidak') tidak++; else if (v === 'NA') na++; });
+      out.push({
+        key: k, year: d.year || parts[0] || '', wilayah: d.wilayah || parts[1] || '',
+        daerah: d.daerah || '', gereja: d.gereja || parts[2] || '',
+        tarikh: d.tarikh || '', auditor: d.auditor || '', ya, tidak, na, savedAt: d.savedAt || 0
+      });
+    }
+  } catch (e) {}
+  return out.sort((a, b) => b.savedAt - a.savedAt);
+}
 function renderChecklistSavedList() {
   const host = document.getElementById('chkSavedHost');
   if (!host) return;
+  const drafts = getLocalChkDrafts();
+  const draftHtml = drafts.length ? `<div style="padding:10px 16px;background:rgba(245,158,11,.08);border-bottom:1px solid var(--border)">
+    <div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:6px">💾 Unsynced Local Drafts (${drafts.length}) — Open &amp; tap Save when online</div>
+    <div style="display:flex;flex-direction:column;gap:6px">${drafts.map(d => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
+      <span><strong>${escapeHtml(d.gereja)}</strong> · ${escapeHtml(d.wilayah || '—')} · ${escapeHtml(String(d.year).includes(',') ? d.year : 'FY' + d.year)} <span style="color:var(--muted)">(✓${d.ya} · ✕${d.tidak} · —${d.na})</span></span>
+      <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open Draft</button>
+    </div>`).join('')}</div>
+  </div>` : '';
   if (S._chkLoading) {
-    host.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
+    host.innerHTML = draftHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
     return;
   }
   const list = S.checklists || [];
   if (!list.length) {
-    host.innerHTML = '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
+    host.innerHTML = draftHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
     return;
   }
-  host.innerHTML = `<div class="twrap"><table><thead><tr>
+  host.innerHTML = draftHtml + `<div class="twrap"><table><thead><tr>
     <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
   </tr></thead><tbody>${list.map((r, idx) => `<tr>
     <td style="color:var(--cyan);font-weight:700">${escapeHtml(String(r.year).includes(',') ? r.year : 'FY' + r.year)}</td>
@@ -4173,5 +4270,11 @@ if (SAVED_UID && SAVED_NAME && SAVED_TOK) {
   loadAll();
 } else {
   document.getElementById('pwGate').style.display = '';
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 </script>
