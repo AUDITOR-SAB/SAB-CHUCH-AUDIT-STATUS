@@ -3766,6 +3766,8 @@ function closeChkPrint() {
   document.body.classList.remove('printing-chk');
   const ov = document.getElementById('chkPrintOverlay');
   if (ov) ov.style.display = 'none';
+  const ps = document.getElementById('chkPageStyle');
+  if (ps) ps.remove();
   if (S._prevTitle) { document.title = S._prevTitle; S._prevTitle = ''; }
 }
 function printChecklist(savedObj) {
@@ -3774,6 +3776,9 @@ function printChecklist(savedObj) {
   const yrDisp = yrRaw.includes(',') ? yrRaw : 'FY' + yrRaw;
   if (!S._prevTitle) S._prevTitle = document.title;
   document.title = `Audit Checklist - ${c.gereja || 'Church'}, ${yrRaw}`;
+  let ps = document.getElementById('chkPageStyle');
+  if (!ps) { ps = document.createElement('style'); ps.id = 'chkPageStyle'; document.head.appendChild(ps); }
+  ps.textContent = '@media print { @page { size: A4 portrait; margin: 12mm 14mm; } }';
   const items = c.items || {};
   const remarks = c.remarks || {};
   const mark = id => {
