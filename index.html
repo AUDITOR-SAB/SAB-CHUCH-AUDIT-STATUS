@@ -436,7 +436,10 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
   body:not(.printing-chk) #chkPrintOverlay{display:none!important}
   body.printing-chk #chkPrintOverlay{display:block!important;position:static!important;background:#fff!important;padding:0!important;overflow:visible!important}
   body.printing-chk .chk-pdf-sheet{box-shadow:none!important;border:none!important;margin:0!important;padding:0!important;max-width:100%!important}
-  body.printing-chk .chk-pdf-logo{height:calc(297mm / 7)!important;max-height:none!important;min-height:0!important}
+  body.printing-chk .chk-pdf-logo{height:18mm!important;max-height:none!important;min-height:0!important}
+  body.printing-chk .chk-print-wrap thead{display:table-header-group!important}
+  body.printing-chk .chk-print-inner tr{break-inside:avoid;page-break-inside:avoid}
+  body.printing-chk .chk-print-sign{break-inside:avoid;page-break-inside:avoid}
   .rv-container{box-shadow:none!important;border:none!important;margin:0!important;padding:0!important;max-width:100%!important}
   *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   @page{size:A4 landscape;margin:10mm}
@@ -723,15 +726,19 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-rem-box textarea:focus,.chk-notes:focus{border-color:var(--primary)}
 .chk-sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px 20px}
 .chk-sig-wrap{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:10px;padding:14px}
-.chk-sig-canvas{width:100%;height:190px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
+.chk-sig-canvas{width:100%;height:110px;background:#fff;border:1px solid var(--border2);border-radius:8px;cursor:crosshair;touch-action:none;display:block}
+@media(max-width:1024px),(pointer:coarse){.chk-sig-canvas{height:210px}}
 .chk-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 20px;background:var(--card);border:1px solid var(--border);border-radius:14px;margin-bottom:16px}
 .chk-yr-dd{position:relative}
 .chk-yr-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:155px;z-index:80;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 body.light .chk-yr-menu{background:#fff}
 #chkPrintOverlay{display:none;position:fixed;inset:0;z-index:10100;background:#e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .chk-pdf-sheet{max-width:860px;margin:20px auto 40px;background:#fff;color:#111;padding:28px 34px;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.15);font-family:Arial,sans-serif}
-.chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:10px;margin-bottom:12px}
-.chk-pdf-logo{height:14.28vh;min-height:72px;max-height:115px;width:auto;object-fit:contain;display:block;flex-shrink:0}
+.chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:4px}
+.chk-pdf-logo{height:56px;width:auto;object-fit:contain;display:block;flex-shrink:0}
+.chk-print-wrap{width:100%;border-collapse:collapse}
+.chk-print-wrap>thead{display:table-header-group}
+.chk-print-wrap>thead>tr>td,.chk-print-wrap>tbody>tr>td{border:none!important;padding:0!important;background:transparent!important}
 .chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px}
 @media(max-width:640px){.chk-pdf-sheet{margin:10px;padding:16px}}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
@@ -3500,6 +3507,20 @@ function chkTodayStr() {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
+function fmtChkDate(val, forInput) {
+  const s = String(val || '').trim();
+  if (!s) return forInput ? '' : '—';
+  const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (iso) return forInput ? `${iso[1]}-${iso[2]}-${iso[3]}` : `${iso[3]}/${iso[2]}/${iso[1]}`;
+  const d = new Date(s);
+  if (!isNaN(d.getTime())) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return forInput ? `${yyyy}-${mm}-${dd}` : `${dd}/${mm}/${yyyy}`;
+  }
+  return s.replace(/\s*GMT.*$/i, '').trim();
+}
 function parseChkYears(yrStr) {
   const arr = String(yrStr || '').split(/[,&/]+/).map(s => s.replace(/[^\d]/g, '').trim()).filter(Boolean);
   const uniqYrs = [...new Set(arr)].sort();
@@ -3614,7 +3635,7 @@ function loadChkForChurch(yr, wil, daer, ger) {
       (!wil || r.wilayah.toLowerCase() === wil.toLowerCase())
     );
     if (saved) {
-      c.tarikh = saved.tarikh || c.tarikh;
+      c.tarikh = fmtChkDate(saved.tarikh, true) || c.tarikh;
       c.auditor = saved.auditor || c.auditor;
       c.bendahariNama = saved.bendahariNama || c.bendahariNama;
       c.bendahariTel = saved.bendahariTel || c.bendahariTel;
@@ -3762,8 +3783,8 @@ function printChecklist(savedObj) {
     return '<span style="color:#94a3b8">[ &nbsp; ]</span>';
   };
   const renderSec = sec => `
-    <div style="font-weight:800;font-style:italic;margin:14px 0 6px;font-size:12px;color:#111">${sec.title}</div>
-    <table style="width:100%;border-collapse:collapse;font-size:11px;color:#111">
+    <div style="font-weight:800;font-style:italic;margin:12px 0 6px;font-size:12px;color:#111">${sec.title}</div>
+    <table class="chk-print-inner" style="width:100%;border-collapse:collapse;font-size:11px;color:#111">
       <thead><tr>
         <th style="border:1px solid #222;padding:7px;width:54%;text-align:center;font-size:13px;background:#f8fafc;color:#111">DOKUMEN</th>
         <th style="border:1px solid #222;padding:7px;width:46%;text-align:center;font-style:italic;background:#f8fafc;color:#111">(Tick / Remarks)</th>
@@ -3784,7 +3805,7 @@ function printChecklist(savedObj) {
             <div>- TANDA TANGAN:</div>
           </td>
           <td style="border:1px solid #222;padding:7px 9px;vertical-align:middle;text-align:center;background:#fff">
-            ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:64px;max-width:220px">` : '<span style="color:#94a3b8;font-size:10px">(No signature)</span>'}
+            ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:72px;max-width:240px">` : '<span style="color:#94a3b8;font-size:10px">(No signature)</span>'}
           </td>
         </tr>` : ''}
       </tbody>
@@ -3793,33 +3814,44 @@ function printChecklist(savedObj) {
   const sheet = document.getElementById('chkPrintSheet');
   const ov = document.getElementById('chkPrintOverlay');
   if (!sheet || !ov) return;
+  const tarikhDisp = fmtChkDate(c.tarikh);
   sheet.innerHTML = `
-    <div class="chk-pdf-hdr">
-      <div style="flex:1">
-        <div style="font-size:20px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist<br>Mission of Sabah</div>
-        <div style="font-size:11px;font-style:italic;margin-top:4px;color:#111">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
-        <div class="chk-pdf-meta">
-          <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(yrDisp)}</div>
-          <div><strong>TARIKH:</strong> ${escapeHtml(c.tarikh || '—')}</div>
-          <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
-          <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
-          <div style="grid-column:1/-1"><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
-        </div>
-      </div>
-      <img src="SDA-LOGO.png" alt="SDA Logo" class="chk-pdf-logo" onerror="this.style.display='none'">
-    </div>
-    ${CHK_SECTIONS.map(renderSec).join('')}
-    <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
-      <div>
-        <div style="font-size:11px;font-weight:800;margin-bottom:4px;color:#111">SABAH MISSION AUDITOR</div>
-        ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:58px;display:block;margin-bottom:4px">` : '<div style="height:42px"></div>'}
-        <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px;color:#111"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(c.tarikh || '—')}</div>
-      </div>
-      <div style="flex:1;min-width:220px;font-size:11px;color:#111">
-        <div style="font-weight:800;margin-bottom:4px">CATATAN:</div>
-        <div style="border:1px solid #cbd5e1;border-radius:4px;padding:8px;min-height:48px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
-      </div>
-    </div>`;
+    <table class="chk-print-wrap">
+      <thead>
+        <tr><td style="padding-bottom:8px!important">
+          <div class="chk-pdf-hdr">
+            <div style="flex:1">
+              <div style="font-size:18px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist Mission of Sabah</div>
+              <div style="font-size:11px;font-style:italic;margin-top:3px;color:#111">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
+              <div class="chk-pdf-meta">
+                <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(yrDisp)}</div>
+                <div><strong>TARIKH:</strong> ${escapeHtml(tarikhDisp)}</div>
+                <div><strong>WILAYAH:</strong> ${escapeHtml(c.wilayah || '—')}</div>
+                <div><strong>DAERAH:</strong> ${escapeHtml(c.daerah || '—')}</div>
+                <div style="grid-column:1/-1"><strong>GEREJA:</strong> ${escapeHtml(c.gereja || '—')}</div>
+              </div>
+            </div>
+            <img src="SDA-LOGO.png" alt="SDA Logo" class="chk-pdf-logo" onerror="this.style.display='none'">
+          </div>
+        </td></tr>
+      </thead>
+      <tbody>
+        <tr><td>
+          ${CHK_SECTIONS.map(renderSec).join('')}
+          <div class="chk-print-sign" style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:11px;font-weight:800;margin-bottom:4px;color:#111">SABAH MISSION AUDITOR</div>
+              ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:68px;display:block;margin-bottom:4px">` : '<div style="height:42px"></div>'}
+              <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px;color:#111"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(tarikhDisp)}</div>
+            </div>
+            <div style="flex:1;min-width:220px;font-size:11px;color:#111">
+              <div style="font-weight:800;margin-bottom:4px">CATATAN:</div>
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:8px;min-height:48px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
+            </div>
+          </div>
+        </td></tr>
+      </tbody>
+    </table>`;
   document.body.classList.add('printing-chk');
   ov.style.display = 'block';
   ov.scrollTop = 0;
@@ -3847,7 +3879,7 @@ function renderChecklistSavedList() {
     <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
     <td>${escapeHtml(r.daerah || '—')}</td>
     <td style="font-weight:800">${escapeHtml(r.gereja)}</td>
-    <td style="font-size:11px;color:var(--muted)">${escapeHtml(r.tarikh || '—')}</td>
+    <td style="font-size:11px;color:var(--muted)">${escapeHtml(fmtChkDate(r.tarikh))}</td>
     <td style="font-weight:700">👤 ${escapeHtml(r.auditor || '—')}</td>
     <td style="font-size:11px;font-weight:700"><span style="color:#34d399">✓${r.ya}</span> · <span style="color:#f87171">✕${r.tidak}</span> · <span style="color:var(--muted)">—${r.na}</span></td>
     <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button></td>
