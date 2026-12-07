@@ -879,6 +879,7 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
       <span class="topbar-title">SAB Mission Audit</span>
       <span class="topbar-badge" id="modeBadge" onclick="setMode(S.mode==='church'?'school':'church');renderAll()" style="cursor:pointer">⛪ Church</span>
       <span id="offlineBadge" style="display:none;font-size:10px;padding:3px 9px;border-radius:10px;font-weight:800;background:rgba(245,158,11,.18);color:#fbbf24;border:1px solid rgba(245,158,11,.35);white-space:nowrap">📴 Offline</span>
+      <span id="syncQueueBadge" onclick="syncQueuedChecklists(true)" style="display:none;cursor:pointer;font-size:10px;padding:3px 9px;border-radius:10px;font-weight:800;background:rgba(56,189,248,.16);color:#38bdf8;border:1px solid rgba(56,189,248,.35);white-space:nowrap" title="Pending offline checklists — click to sync now"></span>
     </div>
     <div class="tbar-srch">
       <span class="srch-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
@@ -922,8 +923,9 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
 <div id="chkPrintOverlay">
   <div class="report-top-bar">
     <div style="font-weight:800;font-size:14px;color:#0f172a">Audit Checklist PDF Preview</div>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
       <button class="rv-btn rv-btn-secondary" onclick="closeChkPrint()">← Back to Checklist</button>
+      <button id="chkPrintSaveBtn" class="rv-btn rv-btn-secondary" style="background:#10b981;color:#fff;border:none" onclick="saveFromPrintPreview()">💾 Save</button>
       <button class="rv-btn rv-btn-primary" onclick="window.print()">🖨️ Print / Save PDF</button>
     </div>
   </div>
@@ -1415,6 +1417,9 @@ function loadOfflineSnapshot() {
 function updateOnlineStatus() {
   const b = document.getElementById('offlineBadge');
   if (b) b.style.display = navigator.onLine ? 'none' : 'inline-flex';
+  const sb = document.getElementById('chkSaveBtn');
+  if (sb && !sb.disabled) sb.textContent = navigator.onLine ? '💾 Save' : '💾 Save (Offline)';
+  if (typeof updateSyncQueueBadge === 'function') updateSyncQueueBadge();
 }
 
 async function loadAll() {
@@ -1449,6 +1454,7 @@ async function loadAll() {
   document.getElementById('reportModal').style.display = 'none';
   document.getElementById('loader').classList.add('hide');
   renderAll();
+  if (navigator.onLine && typeof syncQueuedChecklists === 'function') syncQueuedChecklists();
 }
 
 async function doRefresh() { destroyCharts(); destroyMap(); S.cData = {}; S.sData = {}; S.locations = []; S.locIndex = {}; S.directory = []; S.dirIndex = buildDirectoryIndex([]); S._hardRefresh = true; await loadAll(); }
@@ -3720,6 +3726,24 @@ function loadChkForChurch(yr, wil, daer, ger) {
       c.sigAuditor = saved.sigAuditor || '';
       c.statusMsg = `☁️ Loaded saved checklist (${saved.timestamp || 'Google Sheet'})`;
     }
+    // Check pending offline auto-sync queue (overrides cloud if newer)
+    const queued = getChkSyncQueue().find(r =>
+      String(r.year) === c.year &&
+      String(r.gereja || '').toLowerCase() === ger.toLowerCase() &&
+      (!wil || String(r.wilayah || '').toLowerCase() === wil.toLowerCase())
+    );
+    if (queued) {
+      c.tarikh = fmtChkDate(queued.tarikh, true) || c.tarikh;
+      c.auditor = queued.auditor || c.auditor;
+      c.bendahariNama = queued.bendahariNama ?? c.bendahariNama;
+      c.bendahariTel = queued.bendahariTel ?? c.bendahariTel;
+      c.catatan = queued.catatan ?? '';
+      c.items = Object.assign({}, queued.items || {});
+      c.remarks = Object.assign({}, queued.remarks || {});
+      c.sigBendahari = queued.sigBendahari || '';
+      c.sigAuditor = queued.sigAuditor || '';
+      c.statusMsg = '⏳ Queued locally — will auto-sync when online';
+    }
     // Check local offline draft (overrides if present)
     try {
       const raw = localStorage.getItem(chkDraftKey(c.year, c.wilayah, c.gereja));
@@ -3799,10 +3823,112 @@ function resetChkForm() {
   c.items = {}; c.remarks = {}; c.catatan = ''; c.sigBendahari = ''; c.sigAuditor = ''; c.isDirty = false; c.statusMsg = 'Form cleared';
   renderChecklist(document.getElementById('main'));
 }
+function getChkSyncQueue() {
+  try {
+    const arr = JSON.parse(localStorage.getItem('sab_chk_sync_queue_v1') || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function setChkSyncQueue(arr) {
+  try { localStorage.setItem('sab_chk_sync_queue_v1', JSON.stringify(arr || [])); } catch (e) {}
+  updateSyncQueueBadge();
+}
+function updateSyncQueueBadge() {
+  const b = document.getElementById('syncQueueBadge');
+  if (!b) return;
+  const n = getChkSyncQueue().length;
+  if (n > 0 && isEditor()) {
+    b.style.display = 'inline-flex';
+    b.textContent = S._syncingQueue ? '☁️ Syncing…' : `⏳ ${n} Pending Sync`;
+  } else {
+    b.style.display = 'none';
+  }
+}
+function enqueueChecklistForSync(payload) {
+  const q = getChkSyncQueue();
+  const idx = q.findIndex(r =>
+    String(r.year) === String(payload.year) &&
+    String(r.gereja || '').toLowerCase() === String(payload.gereja || '').toLowerCase() &&
+    String(r.wilayah || '').toLowerCase() === String(payload.wilayah || '').toLowerCase()
+  );
+  const entry = Object.assign({}, payload, { queuedAt: Date.now() });
+  if (idx >= 0) q[idx] = entry; else q.unshift(entry);
+  setChkSyncQueue(q);
+  try { localStorage.removeItem(chkDraftKey(payload.year, payload.wilayah, payload.gereja)); } catch (e) {}
+  if (S.view === 'checklist') renderChecklistSavedList();
+}
+function printQueuedChecklist(idx) {
+  const item = getChkSyncQueue()[idx];
+  if (item) printChecklist(item);
+}
+async function syncQueuedChecklists(userTriggered) {
+  if (S._syncingQueue) return;
+  const q = getChkSyncQueue();
+  if (!q.length) { updateSyncQueueBadge(); return; }
+  if (!navigator.onLine) {
+    if (userTriggered) alert('You are still offline. Queued checklists will auto-sync as soon as internet reconnects.');
+    return;
+  }
+  if (!APPS_SCRIPT_URL || !S.user || !S.user.token || !isEditor()) return;
+
+  S._syncingQueue = true;
+  updateSyncQueueBadge();
+  let synced = 0;
+  const remaining = [];
+  for (let i = 0; i < q.length; i++) {
+    const item = q[i];
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'saveChecklist',
+          userId: S.user.userId,
+          token: S.user.token,
+          data: item
+        })
+      });
+      const data = await res.json();
+      if (data && data.ok) synced++;
+      else remaining.push(item);
+    } catch (e) {
+      remaining.push(item);
+    }
+  }
+  S._syncingQueue = false;
+  setChkSyncQueue(remaining);
+  if (synced > 0) {
+    if (S.chk) {
+      S.chk.statusMsg = remaining.length
+        ? `☁️ Synced ${synced}, ${remaining.length} still pending`
+        : `☁️ Auto-synced ${synced} offline checklist${synced > 1 ? 's' : ''} to Google Sheet`;
+      updateChkStatusUI();
+    }
+    await loadChecklists();
+  } else if (S.view === 'checklist') {
+    renderChecklistSavedList();
+  }
+}
+
 async function saveChecklistToSheet() {
   const c = ensureChkState();
   if (!c.gereja) { alert('Please select a Church (Gereja) first.'); return; }
   if (!APPS_SCRIPT_URL) { alert('Apps Script URL is not configured.'); return; }
+  const payload = {
+    year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
+    tarikh: c.tarikh, auditor: c.auditor,
+    bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
+    catatan: c.catatan, items: c.items, remarks: c.remarks,
+    sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor
+  };
+
+  if (!navigator.onLine) {
+    enqueueChecklistForSync(payload);
+    c.isDirty = false;
+    c.statusMsg = '⏳ Saved locally — will auto-sync to Google Sheet when back online';
+    updateChkStatusUI();
+    return;
+  }
+
   const btn = document.getElementById('chkSaveBtn');
   if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
   try {
@@ -3812,27 +3938,40 @@ async function saveChecklistToSheet() {
         action: 'saveChecklist',
         userId: S.user.userId,
         token: S.user.token,
-        data: {
-          year: c.year, wilayah: c.wilayah, daerah: c.daerah, gereja: c.gereja,
-          tarikh: c.tarikh, auditor: c.auditor,
-          bendahariNama: c.bendahariNama, bendahariTel: c.bendahariTel,
-          catatan: c.catatan, items: c.items, remarks: c.remarks,
-          sigBendahari: c.sigBendahari, sigAuditor: c.sigAuditor
-        }
+        data: payload
       })
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Failed to save checklist');
     try { localStorage.removeItem(chkDraftKey(c.year, c.wilayah, c.gereja)); } catch (e) {}
+    // Remove from pending sync queue if it was queued earlier
+    const q = getChkSyncQueue().filter(r => !(
+      String(r.year) === String(c.year) &&
+      String(r.gereja || '').toLowerCase() === c.gereja.toLowerCase() &&
+      String(r.wilayah || '').toLowerCase() === c.wilayah.toLowerCase()
+    ));
+    setChkSyncQueue(q);
     c.isDirty = false;
     c.statusMsg = '☁️ Saved to Google Sheet';
     updateChkStatusUI();
     await loadChecklists();
   } catch (e) {
-    c.statusMsg = '⚠️ Save failed (kept safely in local draft): ' + (e.message || 'Offline');
+    enqueueChecklistForSync(payload);
+    c.isDirty = false;
+    c.statusMsg = '⏳ Offline / weak signal — saved locally & will auto-sync when online';
     updateChkStatusUI();
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '☁️ Save to Google Sheet'; }
+    if (btn) { btn.disabled = false; btn.textContent = navigator.onLine ? '💾 Save' : '💾 Save (Offline)'; }
+  }
+}
+async function saveFromPrintPreview() {
+  const b = document.getElementById('chkPrintSaveBtn');
+  if (b) { b.disabled = true; b.textContent = 'Saving…'; }
+  await saveChecklistToSheet();
+  if (b) {
+    b.disabled = false;
+    b.textContent = navigator.onLine ? '✅ Saved' : '⏳ Saved Offline';
+    setTimeout(() => { if (b) b.textContent = '💾 Save'; }, 2200);
   }
 }
 function closeChkPrint() {
@@ -3927,6 +4066,8 @@ function printChecklist(savedObj) {
         </td></tr>
       </tbody>
     </table>`;
+  const psBtn = document.getElementById('chkPrintSaveBtn');
+  if (psBtn) { psBtn.style.display = savedObj ? 'none' : ''; psBtn.textContent = '💾 Save'; }
   document.body.classList.add('printing-chk');
   ov.style.display = 'block';
   ov.scrollTop = 0;
@@ -3959,24 +4100,43 @@ function getLocalChkDrafts() {
 function renderChecklistSavedList() {
   const host = document.getElementById('chkSavedHost');
   if (!host) return;
+  const queued = getChkSyncQueue();
+  const queueHtml = queued.length ? `<div style="padding:10px 16px;background:rgba(56,189,248,.08);border-bottom:1px solid var(--border)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+      <span style="font-size:11px;font-weight:800;color:#38bdf8">⏳ Pending Auto-Sync to Google Sheet (${queued.length})</span>
+      <button class="tbl-edit-btn" onclick="syncQueuedChecklists(true)">☁️ Sync All Now</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:6px">${queued.map((d, idx) => {
+      let ya = 0, tidak = 0, na = 0;
+      Object.values(d.items || {}).forEach(v => { if (v === 'Ya') ya++; else if (v === 'Tidak') tidak++; else if (v === 'NA') na++; });
+      return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
+        <span><strong>${escapeHtml(d.gereja)}</strong> · ${escapeHtml(d.wilayah || '—')} · ${escapeHtml(String(d.year).includes(',') ? d.year : 'FY' + d.year)} <span style="color:var(--muted)">(✓${ya} · ✕${tidak} · —${na})</span></span>
+        <span style="display:flex;gap:5px">
+          <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button>
+          <button class="tbl-edit-btn" onclick="printQueuedChecklist(${idx})">📄 PDF</button>
+        </span>
+      </div>`;
+    }).join('')}</div>
+  </div>` : '';
   const drafts = getLocalChkDrafts();
   const draftHtml = drafts.length ? `<div style="padding:10px 16px;background:rgba(245,158,11,.08);border-bottom:1px solid var(--border)">
-    <div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:6px">💾 Unsynced Local Drafts (${drafts.length}) — Open &amp; tap Save when online</div>
+    <div style="font-size:11px;font-weight:800;color:#fbbf24;margin-bottom:6px">💾 Unsaved Drafts (${drafts.length}) — Open &amp; tap Save</div>
     <div style="display:flex;flex-direction:column;gap:6px">${drafts.map(d => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px">
       <span><strong>${escapeHtml(d.gereja)}</strong> · ${escapeHtml(d.wilayah || '—')} · ${escapeHtml(String(d.year).includes(',') ? d.year : 'FY' + d.year)} <span style="color:var(--muted)">(✓${d.ya} · ✕${d.tidak} · —${d.na})</span></span>
       <button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(d.year)}','${escQ(d.wilayah)}','${escQ(d.daerah)}','${escQ(d.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open Draft</button>
     </div>`).join('')}</div>
   </div>` : '';
+  const topHtml = queueHtml + draftHtml;
   if (S._chkLoading) {
-    host.innerHTML = draftHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
+    host.innerHTML = topHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
     return;
   }
   const list = S.checklists || [];
   if (!list.length) {
-    host.innerHTML = draftHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
+    host.innerHTML = topHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
     return;
   }
-  host.innerHTML = draftHtml + `<div class="twrap"><table><thead><tr>
+  host.innerHTML = topHtml + `<div class="twrap"><table><thead><tr>
     <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
   </tr></thead><tbody>${list.map((r, idx) => `<tr>
     <td style="color:var(--cyan);font-weight:700">${escapeHtml(String(r.year).includes(',') ? r.year : 'FY' + r.year)}</td>
@@ -4103,7 +4263,7 @@ function renderChecklist(m) {
           <textarea class="chk-notes" rows="3" placeholder="Tulis catatan keseluruhan audit di sini…" oninput="S.chk.catatan=this.value;saveChkDraft()">${escapeHtml(c.catatan)}</textarea>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
-          <button id="chkSaveBtn" class="add-rec-btn" style="padding:9px 18px" onclick="saveChecklistToSheet()">☁️ Save to Google Sheet</button>
+          <button id="chkSaveBtn" class="add-rec-btn" style="padding:9px 18px" onclick="saveChecklistToSheet()">${navigator.onLine ? '💾 Save' : '💾 Save (Offline)'}</button>
           <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700" onclick="printChecklist()">🖨️ Print / Save PDF</button>
           <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700;margin-left:auto" onclick="resetChkForm()">🗑️ Reset Form</button>
         </div>
@@ -4271,7 +4431,7 @@ if (SAVED_UID && SAVED_NAME && SAVED_TOK) {
 } else {
   document.getElementById('pwGate').style.display = '';
 }
-window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('online', () => { updateOnlineStatus(); syncQueuedChecklists(); });
 window.addEventListener('offline', updateOnlineStatus);
 updateOnlineStatus();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
