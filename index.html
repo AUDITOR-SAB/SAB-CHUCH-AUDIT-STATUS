@@ -736,10 +736,15 @@ body.light .chk-yr-menu{background:#fff}
 .chk-pdf-sheet{max-width:860px;margin:20px auto 40px;background:#fff;color:#111!important;padding:28px 34px;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.15);font-family:Arial,sans-serif}
 .chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:4px;color:#111!important}
 .chk-pdf-logo{height:56px;width:auto;object-fit:contain;display:block;flex-shrink:0}
-.chk-print-wrap{width:100%;border-collapse:collapse;color:#111!important}
+.chk-print-wrap{width:100%;border-collapse:collapse;color:#111!important;font-size:12px;line-height:1.45}
 .chk-print-wrap>thead{display:table-header-group}
-.chk-print-wrap>thead>tr>td,.chk-print-wrap>tbody>tr>td{border:none!important;padding:0!important;background:transparent!important;color:#111!important}
-.chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px;color:#111!important}
+.chk-print-wrap>tbody>tr{break-inside:avoid;page-break-inside:avoid}
+.chk-print-wrap .chk-hdr-cell{border:none!important;padding:0 0 10px 0!important;background:#fff!important;color:#111!important}
+.chk-print-wrap .chk-sec-cell{border:none!important;padding:14px 0 6px 0!important;background:#fff!important;color:#111!important;font-weight:800;font-style:italic;font-size:12.5px}
+.chk-print-wrap .chk-th{border:1px solid #222!important;padding:8px 10px!important;background:#f8fafc!important;color:#111!important;text-align:center!important;font-size:12.5px!important;font-weight:800!important;text-transform:none!important;letter-spacing:0!important}
+.chk-print-wrap .chk-td{border:1px solid #222!important;padding:9px 11px!important;background:#fff!important;color:#111!important;vertical-align:top!important;font-size:12px!important;line-height:1.48!important}
+.chk-print-wrap .chk-sign-cell{border:none!important;padding:18px 0 0 0!important;background:#fff!important;color:#111!important}
+.chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11.5px;line-height:1.5;margin-top:8px;color:#111!important}
 .chk-pdf-meta div,.chk-pdf-meta strong{color:#111!important}
 @media(max-width:640px){.chk-pdf-sheet{margin:10px;padding:16px}}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
@@ -3788,34 +3793,30 @@ function printChecklist(savedObj) {
     if (v === 'NA') return '<strong style="color:#64748b">[— N/A]</strong>';
     return '<span style="color:#94a3b8">[ &nbsp; ]</span>';
   };
-  const renderSec = sec => `
-    <div style="font-weight:800;font-style:italic;margin:12px 0 6px;font-size:12px;color:#111">${sec.title}</div>
-    <table class="chk-print-inner" style="width:100%;border-collapse:collapse;font-size:11px;color:#111">
-      <thead><tr>
-        <th style="border:1px solid #222;padding:7px;width:54%;text-align:center;font-size:13px;background:#f8fafc;color:#111">DOKUMEN</th>
-        <th style="border:1px solid #222;padding:7px;width:46%;text-align:center;font-style:italic;background:#f8fafc;color:#111">(Tick / Remarks)</th>
-      </tr></thead>
-      <tbody>
-        ${sec.groups.map(g => `<tr>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;background:#fff;color:#111">
-            <div style="font-weight:800;margin-bottom:4px">${g.title}:</div>
-            ${g.items.map(it => `<div style="margin:3px 0;display:flex;justify-content:space-between;gap:8px"><span>• ${it.label}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`).join('')}
-          </td>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;white-space:pre-wrap;background:#fff;color:#111">${escapeHtml(remarks[g.id] || '')}</td>
-        </tr>`).join('')}
-        ${sec.id === 'B' ? `<tr>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:top;background:#fff;color:#111">
-            <div style="font-weight:800;margin-bottom:4px">BENDAHARI / WAKIL</div>
-            <div>- Nama: <strong>${escapeHtml(c.bendahariNama || '—')}</strong></div>
-            <div>- No. TELEFON: <strong>${escapeHtml(c.bendahariTel || '—')}</strong></div>
-            <div>- TANDA TANGAN:</div>
-          </td>
-          <td style="border:1px solid #222;padding:7px 9px;vertical-align:middle;text-align:center;background:#fff">
-            ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:72px;max-width:240px">` : '<span style="color:#94a3b8;font-size:10px">(No signature)</span>'}
-          </td>
-        </tr>` : ''}
-      </tbody>
-    </table>`;
+  const renderSecRows = sec => `
+    <tr><td colspan="2" class="chk-sec-cell">${sec.title}</td></tr>
+    <tr>
+      <th class="chk-th" style="width:55%">DOKUMEN</th>
+      <th class="chk-th" style="width:45%;font-style:italic">(Tick / Remarks)</th>
+    </tr>
+    ${sec.groups.map(g => `<tr>
+      <td class="chk-td">
+        <div style="font-weight:800;margin-bottom:5px">${g.title}:</div>
+        ${g.items.map(it => `<div style="margin:4px 0;display:flex;justify-content:space-between;gap:10px"><span>• ${it.label}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`).join('')}
+      </td>
+      <td class="chk-td" style="white-space:pre-wrap">${escapeHtml(remarks[g.id] || '')}</td>
+    </tr>`).join('')}
+    ${sec.id === 'B' ? `<tr>
+      <td class="chk-td">
+        <div style="font-weight:800;margin-bottom:5px">BENDAHARI / WAKIL</div>
+        <div style="margin:3px 0">- Nama: <strong>${escapeHtml(c.bendahariNama || '—')}</strong></div>
+        <div style="margin:3px 0">- No. TELEFON: <strong>${escapeHtml(c.bendahariTel || '—')}</strong></div>
+        <div style="margin:3px 0">- TANDA TANGAN:</div>
+      </td>
+      <td class="chk-td" style="vertical-align:middle!important;text-align:center">
+        ${c.sigBendahari ? `<img src="${c.sigBendahari}" style="max-height:76px;max-width:240px">` : '<span style="color:#94a3b8;font-size:10.5px">(No signature)</span>'}
+      </td>
+    </tr>` : ''}`;
 
   const sheet = document.getElementById('chkPrintSheet');
   const ov = document.getElementById('chkPrintOverlay');
@@ -3824,11 +3825,11 @@ function printChecklist(savedObj) {
   sheet.innerHTML = `
     <table class="chk-print-wrap">
       <thead>
-        <tr><td style="padding-bottom:8px!important">
+        <tr><td colspan="2" class="chk-hdr-cell">
           <div class="chk-pdf-hdr">
             <div style="flex:1">
               <div style="font-size:18px;color:#7a1f3d;font-weight:700;line-height:1.15">Seventh-day Adventist Mission of Sabah</div>
-              <div style="font-size:11px;font-style:italic;margin-top:3px;color:#111">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
+              <div style="font-size:11.5px;font-style:italic;margin-top:3px;color:#111">SENARAI SEMAK (CHECKLIST) AUDIT KEWANGAN GEREJA</div>
               <div class="chk-pdf-meta">
                 <div><strong>TAHUN AUDIT:</strong> ${escapeHtml(yrDisp)}</div>
                 <div><strong>TARIKH:</strong> ${escapeHtml(tarikhDisp)}</div>
@@ -3842,17 +3843,17 @@ function printChecklist(savedObj) {
         </td></tr>
       </thead>
       <tbody>
-        <tr><td>
-          ${CHK_SECTIONS.map(renderSec).join('')}
-          <div class="chk-print-sign" style="margin-top:16px;display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
+        ${CHK_SECTIONS.map(renderSecRows).join('')}
+        <tr><td colspan="2" class="chk-sign-cell">
+          <div class="chk-print-sign" style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
             <div>
-              <div style="font-size:11px;font-weight:800;margin-bottom:4px;color:#111">SABAH MISSION AUDITOR</div>
-              ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:68px;display:block;margin-bottom:4px">` : '<div style="height:42px"></div>'}
-              <div style="border-top:1px dotted #333;padding-top:3px;min-width:220px;font-size:11px;color:#111"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(tarikhDisp)}</div>
+              <div style="font-size:11.5px;font-weight:800;margin-bottom:5px;color:#111">SABAH MISSION AUDITOR</div>
+              ${c.sigAuditor ? `<img src="${c.sigAuditor}" style="max-height:72px;display:block;margin-bottom:4px">` : '<div style="height:46px"></div>'}
+              <div style="border-top:1px dotted #333;padding-top:4px;min-width:220px;font-size:11.5px;color:#111"><strong>${escapeHtml(c.auditor || '—')}</strong> · Tarikh: ${escapeHtml(tarikhDisp)}</div>
             </div>
-            <div style="flex:1;min-width:220px;font-size:11px;color:#111">
-              <div style="font-weight:800;margin-bottom:4px">CATATAN:</div>
-              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:8px;min-height:48px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
+            <div style="flex:1;min-width:220px;font-size:11.5px;color:#111">
+              <div style="font-weight:800;margin-bottom:5px">CATATAN:</div>
+              <div style="border:1px solid #cbd5e1;border-radius:4px;padding:9px;min-height:52px;white-space:pre-wrap">${escapeHtml(c.catatan || '—')}</div>
             </div>
           </div>
         </td></tr>
