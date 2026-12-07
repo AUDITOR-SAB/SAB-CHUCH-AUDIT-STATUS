@@ -733,13 +733,14 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-yr-menu{position:absolute;top:calc(100% + 4px);left:0;min-width:155px;z-index:80;background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:2px;box-shadow:0 10px 28px rgba(0,0,0,.45)}
 body.light .chk-yr-menu{background:#fff}
 #chkPrintOverlay{display:none;position:fixed;inset:0;z-index:10100;background:#e2e8f0;overflow-y:auto;-webkit-overflow-scrolling:touch}
-.chk-pdf-sheet{max-width:860px;margin:20px auto 40px;background:#fff;color:#111;padding:28px 34px;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.15);font-family:Arial,sans-serif}
-.chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:4px}
+.chk-pdf-sheet{max-width:860px;margin:20px auto 40px;background:#fff;color:#111!important;padding:28px 34px;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.15);font-family:Arial,sans-serif}
+.chk-pdf-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:2px solid #7a1f3d;padding-bottom:8px;margin-bottom:4px;color:#111!important}
 .chk-pdf-logo{height:56px;width:auto;object-fit:contain;display:block;flex-shrink:0}
-.chk-print-wrap{width:100%;border-collapse:collapse}
+.chk-print-wrap{width:100%;border-collapse:collapse;color:#111!important}
 .chk-print-wrap>thead{display:table-header-group}
-.chk-print-wrap>thead>tr>td,.chk-print-wrap>tbody>tr>td{border:none!important;padding:0!important;background:transparent!important}
-.chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px}
+.chk-print-wrap>thead>tr>td,.chk-print-wrap>tbody>tr>td{border:none!important;padding:0!important;background:transparent!important;color:#111!important}
+.chk-pdf-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 18px;font-size:11px;line-height:1.5;margin-top:8px;color:#111!important}
+.chk-pdf-meta div,.chk-pdf-meta strong{color:#111!important}
 @media(max-width:640px){.chk-pdf-sheet{margin:10px;padding:16px}}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
 body.light .chk-item{border-bottom-color:rgba(15,23,42,.07)}
