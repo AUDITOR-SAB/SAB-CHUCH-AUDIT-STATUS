@@ -283,6 +283,10 @@ function doPost(e) {
     }
 
     if (action === 'deleteChecklist') {
+      const pw = String(body.password || '').trim();
+      if (!pw || getUserPassword(user.id) !== pw) {
+        return jsonOut({ ok: false, error: 'Incorrect password for ' + user.name + '.' });
+      }
       const ss = SpreadsheetApp.openById(CHURCH_ID);
       const sheet = ss.getSheetByName('Audit Checklist');
       if (!sheet || sheet.getLastRow() <= 1) return jsonOut({ ok: false, error: 'Audit Checklist tab is empty.' });
