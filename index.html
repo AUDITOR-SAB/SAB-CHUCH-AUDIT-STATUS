@@ -3541,6 +3541,13 @@ async function saveDirRecord() {
     if (!data.ok) throw new Error(data.error || 'Failed to save directory');
     closeDirModal();
     await loadDirectory(true);
+    if (S.chk && S.chk.gereja && !S.chk.isDirty) {
+      const dMatch = findDirectoryEntry(S.chk.gereja, S.chk.daerah);
+      if (dMatch) {
+        if (dMatch.pic) S.chk.bendahariNama = dMatch.pic;
+        if (dMatch.phone) S.chk.bendahariTel = dMatch.phone;
+      }
+    }
     renderAll();
   } catch (e) {
     errEl.textContent = e.message || 'Failed to save';
@@ -3785,8 +3792,8 @@ function loadChkForChurch(yr, wil, daer, ger) {
     if (queued) {
       c.tarikh = fmtChkDate(queued.tarikh, true) || c.tarikh;
       c.auditor = queued.auditor || c.auditor;
-      c.bendahariNama = queued.bendahariNama ?? c.bendahariNama;
-      c.bendahariTel = queued.bendahariTel ?? c.bendahariTel;
+      c.bendahariNama = queued.bendahariNama || c.bendahariNama;
+      c.bendahariTel = queued.bendahariTel || c.bendahariTel;
       c.catatan = queued.catatan ?? '';
       c.items = Object.assign({}, queued.items || {});
       c.remarks = Object.assign({}, queued.remarks || {});
@@ -3801,8 +3808,8 @@ function loadChkForChurch(yr, wil, daer, ger) {
         const dr = JSON.parse(raw);
         c.tarikh = dr.tarikh || c.tarikh;
         c.auditor = dr.auditor || c.auditor;
-        c.bendahariNama = dr.bendahariNama ?? c.bendahariNama;
-        c.bendahariTel = dr.bendahariTel ?? c.bendahariTel;
+        c.bendahariNama = dr.bendahariNama || c.bendahariNama;
+        c.bendahariTel = dr.bendahariTel || c.bendahariTel;
         c.catatan = dr.catatan ?? c.catatan;
         c.items = Object.assign({}, dr.items || {});
         c.remarks = Object.assign({}, dr.remarks || {});
@@ -3814,6 +3821,22 @@ function loadChkForChurch(yr, wil, daer, ger) {
     } catch (e) {}
   }
   renderChecklist(document.getElementById('main'));
+}
+function fillBendahariFromDir() {
+  const c = ensureChkState();
+  if (!c.gereja) { alert('Please select a Church (Gereja) first.'); return; }
+  const dir = findDirectoryEntry(c.gereja, c.daerah);
+  if (!dir || (!dir.pic && !dir.phone)) {
+    alert(`No Treasurer info found in Directory for ${c.gereja}.`);
+    return;
+  }
+  c.bendahariNama = dir.pic || '';
+  c.bendahariTel = dir.phone || '';
+  const nEl = document.getElementById('chkBendNama');
+  const tEl = document.getElementById('chkBendTel');
+  if (nEl) nEl.value = c.bendahariNama;
+  if (tEl) tEl.value = c.bendahariTel;
+  saveChkDraft();
 }
 function setChkItem(itemId, val) {
   const c = ensureChkState();
@@ -4473,9 +4496,12 @@ function renderChecklist(m) {
       <div class="chk-sec-hdr"><span>Pengesahan &amp; Catatan (Sign-Off)</span></div>
       <div class="chk-sign-grid">
         <div class="chk-sig-wrap">
-          <div style="font-size:12px;font-weight:800;color:var(--off)">BENDAHARI / WAKIL</div>
-          <div class="edit-field"><label>Nama</label><input value="${escapeHtml(c.bendahariNama)}" placeholder="Nama Bendahari / Wakil" oninput="S.chk.bendahariNama=this.value;saveChkDraft()"></div>
-          <div class="edit-field"><label>No. Telefon</label><input value="${escapeHtml(c.bendahariTel)}" placeholder="e.g. 012-3456789" oninput="S.chk.bendahariTel=this.value;saveChkDraft()"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <div style="font-size:12px;font-weight:800;color:var(--off)">BENDAHARI / WAKIL</div>
+            ${c.gereja && findDirectoryEntry(c.gereja, c.daerah) ? `<button type="button" class="dir-icon-edit" onclick="fillBendahariFromDir()" title="Pull latest Treasurer Name &amp; Phone from Directory">↻ From Directory</button>` : ''}
+          </div>
+          <div class="edit-field"><label>Nama (Auto-filled from Directory · Editable for Wakil)</label><input id="chkBendNama" value="${escapeHtml(c.bendahariNama)}" placeholder="Nama Bendahari / Wakil" oninput="S.chk.bendahariNama=this.value;saveChkDraft()"></div>
+          <div class="edit-field"><label>No. Telefon</label><input id="chkBendTel" value="${escapeHtml(c.bendahariTel)}" placeholder="e.g. 012-3456789" oninput="S.chk.bendahariTel=this.value;saveChkDraft()"></div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
             <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Bendahari</span>
             <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigBendahari','sigBendahari')">Clear</button>
