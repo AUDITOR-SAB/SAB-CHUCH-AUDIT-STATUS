@@ -724,7 +724,12 @@ body.light .dir-wa-btn{color:#15803d;background:rgba(34,197,94,.1);border-color:
 .chk-opt:hover{border-color:var(--off);color:var(--off)}
 .chk-opt.on-ya{background:rgba(16,185,129,.18);border-color:#10b981;color:#34d399}
 .chk-opt.on-tidak{background:rgba(239,68,68,.18);border-color:#ef4444;color:#f87171}
+.chk-opt.on-sebahagian{background:rgba(245,158,11,.18);border-color:#f59e0b;color:#fbbf24}
 .chk-opt.on-na{background:rgba(148,163,184,.2);border-color:#94a3b8;color:var(--off)}
+.chk-amt-inp{margin-top:5px;width:100%;max-width:260px;padding:5px 9px;border-radius:6px;border:1px solid var(--border2);background:rgba(255,255,255,.04);color:var(--off);font-family:inherit;font-size:11.5px;font-weight:600;outline:none}
+.chk-amt-inp:focus{border-color:var(--primary)}
+body.light .chk-amt-inp{background:#f8fafc;color:#0f172a}
+body.light .chk-opt.on-sebahagian{color:#b45309}
 .chk-rem-box{display:flex;flex-direction:column;gap:5px}
 .chk-rem-box label{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
 .chk-rem-box textarea,.chk-notes{width:100%;padding:9px 11px;border-radius:8px;border:1px solid var(--border2);background:rgba(255,255,255,.03);color:var(--off);font-family:inherit;font-size:12px;resize:vertical;outline:none;line-height:1.45}
@@ -3587,6 +3592,26 @@ const CHK_SECTIONS = [
         { id: 'b2_1', label: 'Dokumen Tersusun?' },
         { id: 'b2_2', label: 'Lain-Lain' },
       ]},
+      { id: 'b3', title: 'JUMLAH WANG GEREJA', items: [
+        { id: 'b3_1', label: 'Dalam Tangan:', hasAmount: true },
+        { id: 'b3_2', label: 'Dalam Bank:', hasAmount: true },
+        { id: 'b3_3', label: 'Dalam Pejabat Mission:', hasAmount: true },
+        { id: 'b3_4', label: 'Jumlah Baki Wang yang perlu dijelaskan kepada Pejabat Mission (Jika Ada):', hasAmount: true },
+      ]},
+    ]
+  },
+  {
+    id: 'C',
+    title: 'BAHAGIAN C – ULANG KAJI KEPUTUSAN AUDIT YANG LALU',
+    groups: [
+      { id: 'c1', title: 'SEMAKAN KEPUTUSAN AUDIT TERDAHULU', items: [
+        { id: 'c1_1', label: 'Laporan audit tahun terdahulu tersedia?', opts: ['Ya', 'Tidak', 'NA'] },
+        { id: 'c1_2', label: 'Cadangan audit terdahulu telah disemak oleh Bendahari?', opts: ['Ya', 'Tidak'] },
+        { id: 'c1_3', label: 'Semua teguran audit terdahulu telah diambil tindakan?', opts: ['Ya', 'Tidak', 'Sebahagian'] },
+        { id: 'c1_4', label: 'Bukti tindakan pembetulan disertakan?', opts: ['Ya', 'Tidak', 'NA'] },
+        { id: 'c1_5', label: 'Teguran audit yang sama masih berulang?', opts: ['Ya', 'Tidak'] },
+        { id: 'c1_6', label: 'Penambahbaikan yang dilaksanakan dikekalkan?', opts: ['Ya', 'Tidak', 'NA'] },
+      ]},
     ]
   }
 ];
@@ -3675,10 +3700,10 @@ function updateChkStatusUI() {
   const c = ensureChkState();
   const st = document.getElementById('chkStatusPill');
   const pr = document.getElementById('chkProgPill');
-  let ya = 0, tidak = 0, na = 0;
-  Object.values(c.items || {}).forEach(v => { if (v === 'Ya') ya++; else if (v === 'Tidak') tidak++; else if (v === 'NA') na++; });
-  const done = ya + tidak + na;
-  if (pr) pr.textContent = `${done}/${CHK_TOTAL_ITEMS} Checked (✓${ya} · ✕${tidak} · —${na})`;
+  let ya = 0, tidak = 0, seb = 0, na = 0;
+  Object.values(c.items || {}).forEach(v => { if (v === 'Ya') ya++; else if (v === 'Tidak') tidak++; else if (v === 'Sebahagian') seb++; else if (v === 'NA') na++; });
+  const done = ya + tidak + seb + na;
+  if (pr) pr.textContent = `${done}/${CHK_TOTAL_ITEMS} Checked (✓${ya} · ✕${tidak}${seb ? ` · ◐${seb}` : ''} · —${na})`;
   if (st) st.textContent = c.statusMsg || (c.gereja ? 'Ready' : 'Select a church to begin');
 }
 async function loadChecklists() {
@@ -3794,11 +3819,11 @@ function setChkItem(itemId, val) {
   const c = ensureChkState();
   c.items[itemId] = c.items[itemId] === val ? '' : val;
   saveChkDraft();
-  ['Ya', 'Tidak', 'NA'].forEach(v => {
+  ['Ya', 'Tidak', 'Sebahagian', 'NA'].forEach(v => {
     const b = document.getElementById(`chk_${itemId}_${v}`);
     if (!b) return;
-    b.classList.remove('on-ya', 'on-tidak', 'on-na');
-    if (c.items[itemId] === v) b.classList.add(v === 'Ya' ? 'on-ya' : v === 'Tidak' ? 'on-tidak' : 'on-na');
+    b.classList.remove('on-ya', 'on-tidak', 'on-sebahagian', 'on-na');
+    if (c.items[itemId] === v) b.classList.add(v === 'Ya' ? 'on-ya' : v === 'Tidak' ? 'on-tidak' : v === 'Sebahagian' ? 'on-sebahagian' : 'on-na');
   });
 }
 function setChkRemark(grpId, val) {
@@ -4075,23 +4100,27 @@ function printChecklist(savedObj) {
     const v = items[id];
     if (v === 'Ya') return '<strong style="color:#047857">[✓ Ya]</strong>';
     if (v === 'Tidak') return '<strong style="color:#b91c1c">[✕ Tidak]</strong>';
+    if (v === 'Sebahagian') return '<strong style="color:#b45309">[◐ Sebahagian]</strong>';
     if (v === 'NA') return '<strong style="color:#64748b">[— N/A]</strong>';
     return '<span style="color:#94a3b8">[ &nbsp; ]</span>';
   };
   const renderSecRows = sec => `
     <tr><td colspan="2" class="chk-sec-cell">${sec.title}</td></tr>
     <tr>
-      <th class="chk-th" style="width:55%">DOKUMEN</th>
+      <th class="chk-th" style="width:55%">${sec.id === 'C' ? 'PERKARA' : 'DOKUMEN'}</th>
       <th class="chk-th" style="width:45%;font-style:italic">(Tick / Remarks)</th>
     </tr>
     ${sec.groups.map(g => `<tr>
       <td class="chk-td">
         <div style="font-weight:800;margin-bottom:5px">${g.title}:</div>
-        ${g.items.map(it => `<div style="margin:4px 0;display:flex;justify-content:space-between;gap:10px"><span>• ${it.label}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`).join('')}
+        ${g.items.map(it => {
+          const amt = it.hasAmount ? String(remarks['amt_' + it.id] || '').trim() : '';
+          return `<div style="margin:4px 0;display:flex;justify-content:space-between;gap:10px"><span>• ${it.label}${amt ? ` <strong>${escapeHtml(amt)}</strong>` : ''}</span><span style="white-space:nowrap">${mark(it.id)}</span></div>`;
+        }).join('')}
       </td>
       <td class="chk-td" style="white-space:pre-wrap">${escapeHtml(remarks[g.id] || '')}</td>
     </tr>`).join('')}
-    ${sec.id === 'B' ? `<tr>
+    ${sec.id === 'C' ? `<tr>
       <td class="chk-td">
         <div style="font-weight:800;margin-bottom:5px">BENDAHARI / WAKIL</div>
         <div style="margin:3px 0">- Nama: <strong>${escapeHtml(c.bendahariNama || '—')}</strong></div>
@@ -4417,12 +4446,16 @@ function renderChecklist(m) {
               <div class="chk-grp-title">${g.title}</div>
               ${g.items.map(it => {
                 const v = c.items[it.id] || '';
-                return `<div class="chk-item">
-                  <span class="chk-item-lbl">• ${it.label}</span>
+                const opts = it.opts || ['Ya', 'Tidak', 'NA'];
+                const optLbl = o => o === 'Ya' ? '✓ Ya' : o === 'Tidak' ? '✕ Tidak' : o === 'Sebahagian' ? '◐ Sebahagian' : '— N/A';
+                const optCls = o => v === o ? (o === 'Ya' ? ' on-ya' : o === 'Tidak' ? ' on-tidak' : o === 'Sebahagian' ? ' on-sebahagian' : ' on-na') : '';
+                return `<div class="chk-item" style="${it.hasAmount ? 'align-items:flex-start' : ''}">
+                  <div style="flex:1;min-width:0">
+                    <span class="chk-item-lbl">• ${it.label}</span>
+                    ${it.hasAmount ? `<div><input class="chk-amt-inp" value="${escapeHtml(c.remarks['amt_' + it.id] || '')}" placeholder="RM 0.00 / Jumlah &amp; catatan…" oninput="setChkRemark('amt_${it.id}',this.value)"></div>` : ''}
+                  </div>
                   <div class="chk-btns">
-                    <button type="button" id="chk_${it.id}_Ya" class="chk-opt${v==='Ya'?' on-ya':''}" onclick="setChkItem('${it.id}','Ya')">✓ Ya</button>
-                    <button type="button" id="chk_${it.id}_Tidak" class="chk-opt${v==='Tidak'?' on-tidak':''}" onclick="setChkItem('${it.id}','Tidak')">✕ Tidak</button>
-                    <button type="button" id="chk_${it.id}_NA" class="chk-opt${v==='NA'?' on-na':''}" onclick="setChkItem('${it.id}','NA')">— N/A</button>
+                    ${opts.map(o => `<button type="button" id="chk_${it.id}_${o}" class="chk-opt${optCls(o)}" onclick="setChkItem('${it.id}','${o}')">${optLbl(o)}</button>`).join('')}
                   </div>
                 </div>`;
               }).join('')}
