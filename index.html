@@ -3839,6 +3839,42 @@ function clearSigPad(canvasId, fieldKey) {
   c[fieldKey] = '';
   saveChkDraft();
 }
+function auditorSigKey() {
+  return 'sab_auditor_sig_' + (S.user && S.user.userId ? S.user.userId.toLowerCase() : 'default');
+}
+function getSavedAuditorSig() {
+  try { return localStorage.getItem(auditorSigKey()) || ''; } catch (e) { return ''; }
+}
+function saveAuditorSigTemplate() {
+  const c = ensureChkState();
+  if (!c.sigAuditor) { alert('Please sign in the Auditor box first before saving as your template.'); return; }
+  try {
+    localStorage.setItem(auditorSigKey(), c.sigAuditor);
+    const useBtn = document.getElementById('btnUseAudSig');
+    if (useBtn) useBtn.style.display = '';
+    const saveBtn = document.getElementById('btnSaveAudSig');
+    if (saveBtn) {
+      saveBtn.textContent = '✅ Saved!';
+      setTimeout(() => { saveBtn.textContent = '💾 Save Sign'; }, 1800);
+    }
+  } catch (e) {
+    alert('Could not save signature template.');
+  }
+}
+function useAuditorSigTemplate() {
+  const tpl = getSavedAuditorSig();
+  if (!tpl) { alert('No saved signature template yet. Sign once and click "Save Sign".'); return; }
+  const c = ensureChkState();
+  c.sigAuditor = tpl;
+  const canvas = document.getElementById('sigAuditor');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.onload = () => { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); };
+    img.src = tpl;
+  }
+  saveChkDraft();
+}
 function resetChkForm() {
   const c = ensureChkState();
   if (!confirm('Reset all ticks, remarks, and signatures for this church?')) return;
@@ -3847,6 +3883,23 @@ function resetChkForm() {
   }
   c.items = {}; c.remarks = {}; c.catatan = ''; c.sigBendahari = ''; c.sigAuditor = ''; c.isDirty = false; c.statusMsg = 'Form cleared';
   renderChecklist(document.getElementById('main'));
+}
+function startNewChecklist() {
+  const c = ensureChkState();
+  if (c.isDirty && c.gereja) {
+    if (!confirm(`You have unsaved changes for ${c.gereja}. Start a new blank checklist anyway? (Your draft is still saved locally.)`)) return;
+  }
+  const keepYears = [...c.years];
+  S.chk = {
+    years: keepYears, year: keepYears.join(', '),
+    wilayah: '', daerah: '', gereja: '',
+    tarikh: chkTodayStr(), auditor: S.user ? S.user.name : 'Keith',
+    bendahariNama: '', bendahariTel: '', catatan: '',
+    items: {}, remarks: {}, sigBendahari: '', sigAuditor: '',
+    statusMsg: 'Ready — select next church', isDirty: false
+  };
+  renderChecklist(document.getElementById('main'));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function getChkSyncQueue() {
   try {
@@ -4402,9 +4455,13 @@ function renderChecklist(m) {
             <input value="${escapeHtml(S.user ? S.user.name : (c.auditor || ''))}" disabled style="opacity:.85;cursor:not-allowed">
           </div>
           <div class="edit-field"><label>Tarikh</label><input type="date" value="${escapeHtml(c.tarikh)}" onchange="S.chk.tarikh=this.value;saveChkDraft()"></div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">
             <span style="font-size:10px;font-weight:800;color:var(--muted2);text-transform:uppercase">Tanda Tangan Auditor</span>
-            <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigAuditor','sigAuditor')">Clear</button>
+            <div style="display:flex;align-items:center;gap:4px">
+              <button type="button" id="btnUseAudSig" class="tbl-edit-btn" style="${getSavedAuditorSig() ? '' : 'display:none'}" onclick="useAuditorSigTemplate()" title="Insert your saved signature">✍️ Use Saved</button>
+              <button type="button" id="btnSaveAudSig" class="dir-icon-edit" onclick="saveAuditorSigTemplate()" title="Save current signature as your template">💾 Save Sign</button>
+              <button type="button" class="dir-icon-edit" onclick="clearSigPad('sigAuditor','sigAuditor')">Clear</button>
+            </div>
           </div>
           <canvas id="sigAuditor" class="chk-sig-canvas" width="520" height="200"></canvas>
         </div>
@@ -4416,6 +4473,7 @@ function renderChecklist(m) {
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px">
           <button id="chkSaveBtn" class="add-rec-btn" style="padding:9px 18px" onclick="saveChecklistToSheet()">${navigator.onLine ? '💾 Save' : '💾 Save (Offline)'}</button>
           <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700" onclick="printChecklist()">🖨️ Print / Save PDF</button>
+          <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700;background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.35);color:#34d399" onclick="startNewChecklist()">➕ New Checklist</button>
           <button class="flt" style="cursor:pointer;padding:9px 14px;font-weight:700;margin-left:auto" onclick="resetChkForm()">🗑️ Reset Form</button>
         </div>
       </div>
