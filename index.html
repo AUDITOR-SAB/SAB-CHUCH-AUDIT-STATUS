@@ -758,6 +758,12 @@ body.light .chk-yr-menu{background:#fff}
 .chk-pdf-meta div,.chk-pdf-meta strong{color:#111!important}
 @media(max-width:640px){.chk-pdf-sheet{margin:10px;padding:16px}}
 .chk-pill-status{font-size:11px;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(56,189,248,.12);color:var(--sky)}
+#sabToast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,14px);z-index:10200;padding:10px 20px;border-radius:999px;font-size:12.5px;font-weight:800;letter-spacing:.2px;display:flex;align-items:center;gap:8px;box-shadow:0 10px 32px rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .35s ease,transform .35s ease;white-space:nowrap}
+#sabToast.show{opacity:1;transform:translate(-50%,0)}
+#sabToast.ok{background:#065f46;color:#ecfdf5;border:1px solid #10b981}
+#sabToast.info{background:#1e3a5f;color:#e0f2fe;border:1px solid #38bdf8}
+.chk-saved-ctrl{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:rgba(255,255,255,.015)}
+.chk-pager{padding:10px 16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--muted);font-weight:600}
 body.light .chk-item{border-bottom-color:rgba(15,23,42,.07)}
 body.light .chk-rem-box textarea,body.light .chk-notes{background:#f8fafc;color:#0f172a}
 body.light .chk-opt.on-ya{color:#047857}
@@ -1136,6 +1142,8 @@ body.light .chk-opt.on-tidak{color:#b91c1c}
     </div>
   </div>
 </div>
+
+<div id="sabToast" role="status" aria-live="polite"></div>
 
 <div id="chatWidget">
   <button id="chatFloatingBtn" onclick="toggleChat()" title="Ask about audit data">🤖</button>
@@ -3987,6 +3995,15 @@ function printQueuedChecklist(idx) {
   const item = getChkSyncQueue()[idx];
   if (item) printChecklist(item);
 }
+function showToast(msg, variant) {
+  const el = document.getElementById('sabToast');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = (variant === 'info' ? 'info' : 'ok') + ' show';
+  clearTimeout(S._toastTmr);
+  S._toastTmr = setTimeout(() => { el.classList.remove('show'); }, 2000);
+}
+
 async function syncQueuedChecklists(userTriggered) {
   if (S._syncingQueue) return;
   const q = getChkSyncQueue();
@@ -4023,10 +4040,12 @@ async function syncQueuedChecklists(userTriggered) {
   S._syncingQueue = false;
   setChkSyncQueue(remaining);
   if (synced > 0) {
+    const syncMsg = remaining.length
+      ? `☁️ Synced ${synced}, ${remaining.length} still pending`
+      : `☁️ Auto-synced ${synced} offline checklist${synced > 1 ? 's' : ''} to Google Sheet`;
+    showToast(syncMsg, 'ok');
     if (S.chk) {
-      S.chk.statusMsg = remaining.length
-        ? `☁️ Synced ${synced}, ${remaining.length} still pending`
-        : `☁️ Auto-synced ${synced} offline checklist${synced > 1 ? 's' : ''} to Google Sheet`;
+      S.chk.statusMsg = syncMsg;
       updateChkStatusUI();
     }
     await loadChecklists();
@@ -4052,6 +4071,7 @@ async function saveChecklistToSheet() {
     c.isDirty = false;
     c.statusMsg = '⏳ Saved locally — will auto-sync to Google Sheet when back online';
     updateChkStatusUI();
+    showToast('⏳ Saved locally (will auto-sync when online)', 'info');
     return;
   }
 
@@ -4080,12 +4100,14 @@ async function saveChecklistToSheet() {
     c.isDirty = false;
     c.statusMsg = '☁️ Saved to Google Sheet';
     updateChkStatusUI();
+    showToast('✅ Saved!', 'ok');
     await loadChecklists();
   } catch (e) {
     enqueueChecklistForSync(payload);
     c.isDirty = false;
     c.statusMsg = '⏳ Offline / weak signal — saved locally & will auto-sync when online';
     updateChkStatusUI();
+    showToast('⏳ Saved locally (will auto-sync when online)', 'info');
   } finally {
     if (btn) { btn.disabled = false; btn.textContent = navigator.onLine ? '💾 Save' : '💾 Save (Offline)'; }
   }
@@ -4389,14 +4411,40 @@ function renderChecklistSavedList() {
     host.innerHTML = topHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">Loading saved checklists…</div>';
     return;
   }
-  const list = S.checklists || [];
+  const list = (S.checklists || []).map((r, origIdx) => Object.assign({}, r, { _origIdx: origIdx }));
+  const cntBadge = document.getElementById('chkSavedCount');
+  if (cntBadge) cntBadge.textContent = list.length ? `(${list.length})` : '';
   if (!list.length) {
     host.innerHTML = topHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No saved checklists in Google Sheet yet.</div>';
     return;
   }
+  const q = (S.chkSavedSearch || '').toLowerCase().trim();
+  const fYr = S.chkSavedYr || '';
+  const fWil = S.chkSavedWil || '';
+  const fAud = S.chkSavedAud || '';
+  const filtered = list.filter(r => {
+    if (fYr && !String(r.year || '').includes(fYr)) return false;
+    if (fWil && (r.wilayah || '') !== fWil) return false;
+    if (fAud && (r.auditor || '').toLowerCase() !== fAud.toLowerCase()) return false;
+    if (q) {
+      const hay = `${r.year} ${r.wilayah} ${r.daerah} ${r.gereja} ${r.auditor} ${r.tarikh}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+  const perPage = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+  if (!S.chkSavedPage || S.chkSavedPage < 1) S.chkSavedPage = 1;
+  if (S.chkSavedPage > totalPages) S.chkSavedPage = totalPages;
+  const start = (S.chkSavedPage - 1) * perPage;
+  const pageItems = filtered.slice(start, start + perPage);
+  if (!filtered.length) {
+    host.innerHTML = topHtml + '<div style="padding:20px;text-align:center;color:var(--muted);font-size:12px">No checklists match your filter.</div>';
+    return;
+  }
   host.innerHTML = topHtml + `<div class="twrap"><table><thead><tr>
     <th>Year</th><th>Wilayah</th><th>Daerah</th><th>Gereja</th><th>Tarikh</th><th>Auditor</th><th>Result</th><th></th>
-  </tr></thead><tbody>${list.map((r, idx) => `<tr>
+  </tr></thead><tbody>${pageItems.map(r => `<tr>
     <td style="color:var(--cyan);font-weight:700">${escapeHtml(String(r.year).includes(',') ? r.year : 'FY' + r.year)}</td>
     <td style="color:var(--sky);font-weight:700">${escapeHtml(r.wilayah || '—')}</td>
     <td>${escapeHtml(r.daerah || '—')}</td>
@@ -4404,8 +4452,16 @@ function renderChecklistSavedList() {
     <td style="font-size:11px;color:var(--muted)">${escapeHtml(fmtChkDate(r.tarikh))}</td>
     <td style="font-weight:700">👤 ${escapeHtml(r.auditor || '—')}</td>
     <td style="font-size:11px;font-weight:700"><span style="color:#34d399">✓${r.ya}</span> · <span style="color:#f87171">✕${r.tidak}</span> · <span style="color:var(--muted)">—${r.na}</span></td>
-    <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${idx})" title="View &amp; Save as PDF">📄 PDF</button><button class="tbl-edit-btn" style="${delStyle}" onclick="deleteSavedChecklist(${idx})" title="Delete from Google Sheet">🗑️</button></td>
-  </tr>`).join('')}</tbody></table></div>`;
+    <td style="white-space:nowrap;display:flex;gap:5px"><button class="tbl-edit-btn" onclick="loadChkForChurch('${escQ(r.year)}','${escQ(r.wilayah)}','${escQ(r.daerah)}','${escQ(r.gereja)}');window.scrollTo({top:0,behavior:'smooth'})">Open</button><button class="tbl-edit-btn" onclick="printSavedChecklist(${r._origIdx})" title="View &amp; Save as PDF">📄 PDF</button><button class="tbl-edit-btn" style="${delStyle}" onclick="deleteSavedChecklist(${r._origIdx})" title="Delete from Google Sheet">🗑️</button></td>
+  </tr>`).join('')}</tbody></table></div>
+  <div class="chk-pager">
+    <span>Showing ${start + 1}–${Math.min(start + perPage, filtered.length)} of ${filtered.length} checklist${filtered.length !== 1 ? 's' : ''}</span>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="flt" style="cursor:pointer;padding:4px 10px" ${S.chkSavedPage <= 1 ? 'disabled' : ''} onclick="S.chkSavedPage=Math.max(1,(S.chkSavedPage||1)-1);renderChecklistSavedList()">◀ Prev</button>
+      <span>Page ${S.chkSavedPage} / ${totalPages}</span>
+      <button class="flt" style="cursor:pointer;padding:4px 10px" ${S.chkSavedPage >= totalPages ? 'disabled' : ''} onclick="S.chkSavedPage=Math.min(${totalPages},(S.chkSavedPage||1)+1);renderChecklistSavedList()">Next ▶</button>
+    </div>
+  </div>`;
 }
 function getChkMasterRows() {
   if (S.directory && S.directory.length) {
@@ -4540,8 +4596,24 @@ function renderChecklist(m) {
 
     <div class="chk-card">
       <div class="chk-sec-hdr">
-        <span>Saved Checklists (Google Sheet)</span>
+        <span>Saved Checklists (Google Sheet) <span id="chkSavedCount" style="opacity:.75"></span></span>
         <button class="flt" style="cursor:pointer;padding:3px 10px;font-size:10px" onclick="loadChecklists()">↻ Refresh</button>
+      </div>
+      <div class="chk-saved-ctrl">
+        <input class="flt" style="min-width:190px;flex:1" value="${escapeHtml(S.chkSavedSearch || '')}" placeholder="🔍 Search church or daerah…" oninput="S.chkSavedSearch=this.value;S.chkSavedPage=1;renderChecklistSavedList()">
+        <select class="flt" onchange="S.chkSavedYr=this.value;S.chkSavedPage=1;renderChecklistSavedList()">
+          <option value="">All Years</option>
+          ${YEARS.map(y => `<option value="${y}"${S.chkSavedYr === String(y) ? ' selected' : ''}>FY${y}</option>`).join('')}
+        </select>
+        <select class="flt" onchange="S.chkSavedWil=this.value;S.chkSavedPage=1;renderChecklistSavedList()">
+          <option value="">All Wilayah</option>
+          ${wils.map(w => `<option value="${escapeHtml(w)}"${S.chkSavedWil === w ? ' selected' : ''}>${escapeHtml(w)}</option>`).join('')}
+        </select>
+        <select class="flt" onchange="S.chkSavedAud=this.value;S.chkSavedPage=1;renderChecklistSavedList()">
+          <option value="">All Auditors</option>
+          <option value="Keith"${S.chkSavedAud === 'Keith' ? ' selected' : ''}>👤 Keith</option>
+          <option value="Charlie"${S.chkSavedAud === 'Charlie' ? ' selected' : ''}>👤 Charlie</option>
+        </select>
       </div>
       <div id="chkSavedHost"></div>
     </div>
