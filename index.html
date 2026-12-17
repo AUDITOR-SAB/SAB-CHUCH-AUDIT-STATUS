@@ -382,7 +382,8 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .rv-btn-primary:hover{background:#1e293b}
 .rv-btn-secondary{background:#fff;color:#475569;border:1px solid #cbd5e1;margin-right:10px}
 .rv-btn-secondary:hover{background:#f1f5f9}
-.rv-container{max-width:980px;margin:24px auto 40px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.07);padding:34px 38px;border:1px solid #e2e8f0;color:#0f172a}
+.rv-container{max-width:820px;margin:24px auto 40px;background:#fff;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.07);padding:34px 38px;border:1px solid #e2e8f0;color:#0f172a;transition:max-width .2s ease}
+.rv-container.rv-landscape{max-width:1180px}
 .rv-header{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:3px solid #7a1f3d;padding-bottom:16px;margin-bottom:24px}
 .rv-brand{display:flex;align-items:center;gap:14px}
 .rv-logo{width:54px;height:54px;object-fit:contain;flex-shrink:0}
@@ -500,8 +501,8 @@ footer{text-align:center;padding:12px;font-size:10px;font-weight:600;color:var(-
 .cd-badge.g{background:rgba(16,185,129,.12);color:#4ade80}.cd-badge.y{background:rgba(245,158,11,.12);color:#fcd34d}.cd-badge.r{background:rgba(239,68,68,.12);color:#fca5a5}.cd-badge.b{background:rgba(56,189,248,.12);color:#7dd3fc}
 
 /* Report modal */
-#reportModal{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);align-items:center;justify-content:center}
-#reportModal>div{width:100%;max-width:420px;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:28px;box-shadow:0 12px 48px rgba(0,0,0,.5)}
+#reportModal{display:none;position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:16px}
+#reportModal>div{width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:var(--bg2);border:1px solid var(--border);border-radius:14px;padding:24px 28px;box-shadow:0 12px 48px rgba(0,0,0,.5)}
 
 /* Chat Widget */
 #chatWidget{font-family:'Plus Jakarta Sans',sans-serif}
@@ -2522,7 +2523,9 @@ function toggleAllRepSections(checked) {
 function applyReportOrientation() {
   const orient = S._repOrient || 'portrait';
   const btn = document.getElementById('rvOrientBtn');
-  if (btn) btn.textContent = orient === 'portrait' ? '📄 Portrait' : '📄 Landscape';
+  if (btn) btn.textContent = orient === 'portrait' ? '📄 Orientation: Portrait' : '📄 Orientation: Landscape';
+  const cont = document.querySelector('#reportOverlay .rv-container');
+  if (cont) cont.classList.toggle('rv-landscape', orient === 'landscape');
   let ps = document.getElementById('repPageStyle');
   if (!ps) { ps = document.createElement('style'); ps.id = 'repPageStyle'; document.head.appendChild(ps); }
   ps.textContent = `@media print { @page { size: A4 ${orient}; margin: 11mm 12mm; } }`;
@@ -2530,6 +2533,7 @@ function applyReportOrientation() {
 function toggleReportOrientation() {
   S._repOrient = (S._repOrient || 'portrait') === 'portrait' ? 'landscape' : 'portrait';
   applyReportOrientation();
+  showToast(S._repOrient === 'portrait' ? '📄 Switched to Portrait (A4)' : '📄 Switched to Landscape (A4)', 'info');
 }
 function closeReportOverlay() {
   document.getElementById('reportOverlay').style.display = 'none';
